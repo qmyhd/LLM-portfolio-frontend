@@ -27,12 +27,26 @@ import { SWRConfig } from 'swr';
 import type { Cache } from 'swr';
 import { useSession } from 'next-auth/react';
 import {
-  LEGACY_CACHE_KEY,
   authFailureTarget,
   cacheStorageKey,
   isCacheStorageKey,
   shouldPersistKey,
+  staleKeys,
 } from '@/lib/swr-cache';
+
+/** Delete every earlier cache generation (v1, v2, bare legacy key). */
+function removeStaleCaches() {
+  try {
+    const all: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k) all.push(k);
+    }
+    staleKeys(all).forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    /* storage unavailable */
+  }
+}
 
 function removeAllStoredCaches() {
   try {
@@ -61,12 +75,8 @@ export function SWRProvider({ children }: { children: ReactNode }) {
     if (status === 'loading') return;
     const map = mapRef.current;
 
-    // The old, shared cache key can hold someone else's data.
-    try {
-      window.localStorage.removeItem(LEGACY_CACHE_KEY);
-    } catch {
-      /* storage unavailable */
-    }
+    // Earlier generations can hold dollar fields or someone else's data.
+    removeStaleCaches();
 
     // Signed out, or a different user than the one the cache belongs to.
     if (!userId || (loadedFor.current && loadedFor.current !== userId)) {

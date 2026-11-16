@@ -1,17 +1,32 @@
 /** Pure helpers for the SWR provider: per-user cache key and auth failures. */
 
-const BASE_KEY = "app-swr-cache-v2";
+// v3: responses cached before the guest view held dollar fields for non-owners.
+const BASE_KEY = "app-swr-cache-v3";
 
 /** Old, shared key (pre per-user). Removed on load so nothing lingers. */
 export const LEGACY_CACHE_KEY = "app-swr-cache-v1";
+
+/** Prefixes of earlier cache generations, all deleted on load. */
+const STALE_PREFIXES = ["app-swr-cache-v1", "app-swr-cache-v2"];
+
+/**
+ * Every key in `allKeys` that belongs to an earlier cache generation: anything
+ * starting with app-swr-cache-v1 or app-swr-cache-v2 (any user), and the bare
+ * legacy key. Current v3 keys are never returned.
+ */
+export function staleKeys(allKeys: string[]): string[] {
+  return allKeys.filter(
+    (k) => k === LEGACY_CACHE_KEY || STALE_PREFIXES.some((p) => k.startsWith(p))
+  );
+}
 
 /** localStorage key for one user's cache. No user id means no persistence. */
 export function cacheStorageKey(userId: string | null | undefined): string | null {
   return userId ? `${BASE_KEY}:${userId}` : null;
 }
 
-/** Admin responses are never written to localStorage. */
-const NEVER_PERSIST = /\/api\/(users|connections)(?=$|[/?#])/;
+/** Admin responses and the owner-only equity curve are never written to localStorage. */
+const NEVER_PERSIST = /\/api\/(users|connections|portfolio\/equity-curve)(?=$|[/?#])/;
 
 export function shouldPersistKey(key: unknown): boolean {
   if (typeof key !== "string") return false;
@@ -39,7 +54,7 @@ export function authFailureTarget(error: unknown): "/pending" | "/login" | null 
   return null;
 }
 
-/** True for any localStorage key this cache has ever used (all users, old key). */
+/** True for any localStorage key this cache has ever used (all users, old keys). */
 export function isCacheStorageKey(key: string): boolean {
-  return key === LEGACY_CACHE_KEY || key.startsWith(`${BASE_KEY}:`);
+  return key.startsWith(`${BASE_KEY}:`) || staleKeys([key]).length > 0;
 }

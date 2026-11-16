@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { ChatResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole, seg } from '@/lib/api-client';
 import { forwardBucket } from '@/lib/bucket';
+import { hasRole } from '@/lib/roles';
 
 interface RouteParams {
   params: Promise<{ ticker: string }>;
@@ -10,10 +11,16 @@ interface RouteParams {
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
-    await requireRole('guest');
+    const session = await requireRole('guest');
     const { ticker } = await params;
 
-    const body = await request.json();
+    const incoming = await request.json();
+    // Forward the message only. A client-supplied `context` is appended to the
+    // model prompt verbatim, so only the owner may send one.
+    const body: { message: unknown; context?: unknown } = { message: incoming?.message };
+    if (hasRole(session.user.role, 'owner') && incoming?.context !== undefined) {
+      body.context = incoming.context;
+    }
 
     // Bucket scopes only the position context fed to the LLM. Forward via
     // query string since the backend reads it from there (POST + query is

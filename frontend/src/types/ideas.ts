@@ -165,8 +165,9 @@ export interface MoverItem {
   dayChange: number | null;
   dayChangePct: number | null; // null = no intraday data
   openPnlPct: number; // always present (0.0 if no cost basis)
-  quantity: number;
-  equity: number;
+  quantity: number | null; // null for non-owners
+  equity: number | null; // null for non-owners
+  weightPct: number | null; // share of the portfolio, sent to every role
 }
 
 export interface MoversResponse {
