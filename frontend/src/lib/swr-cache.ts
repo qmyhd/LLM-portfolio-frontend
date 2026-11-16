@@ -6,18 +6,46 @@ const BASE_KEY = "app-swr-cache-v3";
 /** Old, shared key (pre per-user). Removed on load so nothing lingers. */
 export const LEGACY_CACHE_KEY = "app-swr-cache-v1";
 
-/** Prefixes of earlier cache generations, all deleted on load. */
-const STALE_PREFIXES = ["app-swr-cache-v1", "app-swr-cache-v2"];
+/** Bare keys of earlier cache generations (no user id). */
+const STALE_BARE_KEYS = ["app-swr-cache", "app-swr-cache-v1", "app-swr-cache-v2"];
+
+/** Per-user prefixes of earlier generations. Exact, so a future v10 never matches. */
+const STALE_PREFIXES = ["app-swr-cache-v1:", "app-swr-cache-v2:"];
 
 /**
- * Every key in `allKeys` that belongs to an earlier cache generation: anything
- * starting with app-swr-cache-v1 or app-swr-cache-v2 (any user), and the bare
- * legacy key. Current v3 keys are never returned.
+ * Every key in `allKeys` that belongs to an earlier cache generation (v1 or
+ * v2, any user, plus the bare keys). Current v3 keys are never returned.
  */
 export function staleKeys(allKeys: string[]): string[] {
   return allKeys.filter(
-    (k) => k === LEGACY_CACHE_KEY || STALE_PREFIXES.some((p) => k.startsWith(p))
+    (k) => STALE_BARE_KEYS.includes(k) || STALE_PREFIXES.some((p) => k.startsWith(p))
   );
+}
+
+/**
+ * The cache is persisted only for an owner with a user id. Everyone else
+ * (guest, family, pending, unknown, or role not yet known) reads and writes
+ * nothing, so owner payloads can never outlive the owner role.
+ */
+export function canPersist(
+  role: string | null | undefined,
+  userId: string | null | undefined
+): boolean {
+  return role === "owner" && !!userId;
+}
+
+/**
+ * Keys to delete from localStorage on load. When this user may persist: the
+ * stale generations and other users' v3 keys, keeping their own v3 key.
+ * Otherwise: every cache key, v3 included.
+ */
+export function cacheKeysToDelete(
+  allKeys: string[],
+  role: string | null | undefined,
+  userId: string | null | undefined
+): string[] {
+  const own = canPersist(role, userId) ? cacheStorageKey(userId) : null;
+  return allKeys.filter((k) => k !== own && isCacheStorageKey(k));
 }
 
 /** localStorage key for one user's cache. No user id means no persistence. */

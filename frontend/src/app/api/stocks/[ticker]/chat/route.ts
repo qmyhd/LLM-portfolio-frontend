@@ -4,6 +4,7 @@ import type { ChatResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole, seg } from '@/lib/api-client';
 import { forwardBucket } from '@/lib/bucket';
 import { hasRole } from '@/lib/roles';
+import { chatBackendBody } from '@/lib/guest-view';
 
 interface RouteParams {
   params: Promise<{ ticker: string }>;
@@ -14,12 +15,10 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const session = await requireRole('guest');
     const { ticker } = await params;
 
-    const incoming = await request.json();
-    // Forward the message only. A client-supplied `context` is appended to the
-    // model prompt verbatim, so only the owner may send one.
-    const body: { message: unknown; context?: unknown } = { message: incoming?.message };
-    if (hasRole(session.user.role, 'owner') && incoming?.context !== undefined) {
-      body.context = incoming.context;
+    const incoming = await request.json().catch(() => null);
+    const body = chatBackendBody(incoming, hasRole(session.user.role, 'owner'));
+    if (!body) {
+      return NextResponse.json({ error: 'message must be a string' } as ApiError, { status: 400 });
     }
 
     // Bucket scopes only the position context fed to the LLM. Forward via

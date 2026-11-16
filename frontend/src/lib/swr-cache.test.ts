@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authFailureTarget, cacheStorageKey, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
+import { authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
 
 describe("cacheStorageKey", () => {
   it("is per user", () => {
@@ -90,5 +90,61 @@ describe("isCacheStorageKey", () => {
     expect(isCacheStorageKey(cacheStorageKey("a") as string)).toBe(true);
     expect(isCacheStorageKey("app-swr-cache-v1")).toBe(true);
     expect(isCacheStorageKey("theme")).toBe(false);
+  });
+});
+
+describe("canPersist", () => {
+  it("is true only for an owner with a user id", () => {
+    expect(canPersist("owner", "u1")).toBe(true);
+    expect(canPersist("owner", "")).toBe(false);
+    expect(canPersist("owner", null)).toBe(false);
+    expect(canPersist("owner", undefined)).toBe(false);
+  });
+  it("is false for every other role", () => {
+    for (const role of ["guest", "family", "pending", "viewer", "", null, undefined]) {
+      expect(canPersist(role, "u1")).toBe(false);
+    }
+  });
+});
+
+describe("cacheKeysToDelete", () => {
+  const all = [
+    "app-swr-cache",
+    "app-swr-cache-v1",
+    "app-swr-cache-v1:u1",
+    "app-swr-cache-v2:u1",
+    "app-swr-cache-v3:u1",
+    "app-swr-cache-v3:other",
+    "app-swr-cache-v10:u1",
+    "theme",
+  ];
+  it("for a guest deletes every cache key, v3 included, and nothing else", () => {
+    const del = cacheKeysToDelete(all, "guest", "u1");
+    expect(del).toContain("app-swr-cache-v3:u1");
+    expect(del).toContain("app-swr-cache-v3:other");
+    expect(del).not.toContain("theme");
+    expect(del).not.toContain("app-swr-cache-v10:u1");
+  });
+  it("deletes everything while the role is unknown", () => {
+    expect(cacheKeysToDelete(all, null, "u1")).toContain("app-swr-cache-v3:u1");
+  });
+  it("for an owner deletes v1, v2 and others' v3, and keeps their own v3", () => {
+    const del = cacheKeysToDelete(all, "owner", "u1");
+    expect(del).toEqual([
+      "app-swr-cache",
+      "app-swr-cache-v1",
+      "app-swr-cache-v1:u1",
+      "app-swr-cache-v2:u1",
+      "app-swr-cache-v3:other",
+    ]);
+  });
+});
+
+describe("staleKeys exact matching", () => {
+  it("matches the bare keys and v1/v2 user keys but not v10", () => {
+    expect(staleKeys(["app-swr-cache", "app-swr-cache-v2", "app-swr-cache-v10", "app-swr-cache-v10:a", "app-swr-cache-v1x"])).toEqual([
+      "app-swr-cache",
+      "app-swr-cache-v2",
+    ]);
   });
 });

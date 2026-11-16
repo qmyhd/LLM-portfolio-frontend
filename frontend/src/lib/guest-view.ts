@@ -22,3 +22,38 @@ export function signOf(pct: number | null | undefined): "up" | "down" | "flat" {
   if (isHidden(pct) || !Number.isFinite(pct) || pct === 0) return "flat";
   return pct > 0 ? "up" : "down";
 }
+
+/**
+ * Query for GET /portfolio. `recon` and `account_id` reveal balances and
+ * per-account weights, so only the owner's are copied. Only exact lowercase
+ * names are read; a repeated parameter uses its first value.
+ */
+export function portfolioBackendQuery(
+  searchParams: URLSearchParams,
+  isOwner: boolean
+): URLSearchParams {
+  const out = new URLSearchParams();
+  if (isOwner && searchParams.get("recon") === "1") out.set("recon", "1");
+  const assetClass = searchParams.get("asset_class");
+  if (assetClass) out.set("asset_class", assetClass);
+  const accountId = searchParams.get("account_id");
+  if (isOwner && accountId) out.set("account_id", accountId);
+  return out;
+}
+
+/**
+ * JSON body for POST /stocks/{t}/chat, or null when `message` isn't a string.
+ * `context` is appended to the model prompt verbatim, so only the owner's is
+ * forwarded. Nothing else in the client body is copied.
+ */
+export function chatBackendBody(
+  body: unknown,
+  isOwner: boolean
+): { message: string; context?: string } | null {
+  if (!body || typeof body !== "object") return null;
+  const { message, context } = body as Record<string, unknown>;
+  if (typeof message !== "string") return null;
+  const out: { message: string; context?: string } = { message };
+  if (isOwner && typeof context === "string") out.context = context;
+  return out;
+}

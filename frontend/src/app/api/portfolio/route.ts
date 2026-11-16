@@ -4,6 +4,7 @@ import type { PortfolioResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole } from '@/lib/api-client';
 import { forwardBucket } from '@/lib/bucket';
 import { hasRole } from '@/lib/roles';
+import { portfolioBackendQuery } from '@/lib/guest-view';
 
 // GET /api/portfolio - Get portfolio summary and positions
 export async function GET(request: NextRequest) {
@@ -12,14 +13,8 @@ export async function GET(request: NextRequest) {
     const session = await requireRole('guest');
     const isOwner = hasRole(session.user.role, 'owner');
 
-    // Forward supported query params to backend. recon and account_id reveal
-    // balances and per-account weights, so only the owner may send them.
-    const params = new URLSearchParams();
-    if (isOwner && request.nextUrl.searchParams.get('recon') === '1') params.set('recon', '1');
-    const assetClass = request.nextUrl.searchParams.get('asset_class');
-    if (assetClass) params.set('asset_class', assetClass);
-    const accountId = request.nextUrl.searchParams.get('account_id');
-    if (isOwner && accountId) params.set('account_id', accountId);
+    // Forward supported query params to backend (recon and account_id: owner only)
+    const params = portfolioBackendQuery(request.nextUrl.searchParams, isOwner);
     forwardBucket(request, params);
     const qs = params.toString();
     const backendPath = qs ? `/portfolio?${qs}` : '/portfolio';

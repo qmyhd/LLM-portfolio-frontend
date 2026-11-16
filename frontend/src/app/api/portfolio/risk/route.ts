@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import type { PortfolioRiskReport, ApiError } from '@/types/api';
+import type { PortfolioRiskResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole } from '@/lib/api-client';
 import { refreshRequested } from '@/lib/roles';
 import { forwardBucket } from '@/lib/bucket';
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const data: PortfolioRiskReport = await response.json();
+    const data: PortfolioRiskResponse = await response.json();
     return NextResponse.json(data);
   } catch (error) {
     if (error instanceof Response) return error;

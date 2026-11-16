@@ -28,42 +28,39 @@ import type { Cache } from 'swr';
 import { useSession } from 'next-auth/react';
 import {
   authFailureTarget,
+  cacheKeysToDelete,
   cacheStorageKey,
+  canPersist,
   isCacheStorageKey,
   shouldPersistKey,
-  staleKeys,
 } from '@/lib/swr-cache';
 
-/** Delete every earlier cache generation (v1, v2, bare legacy key). */
-function removeStaleCaches() {
+function listStorageKeys(): string[] {
+  const keys: string[] = [];
+  for (let i = 0; i < window.localStorage.length; i++) {
+    const k = window.localStorage.key(i);
+    if (k) keys.push(k);
+  }
+  return keys;
+}
+
+/** Remove the given localStorage keys. Storage may be unavailable. */
+function removeKeys(pick: (all: string[]) => string[]) {
   try {
-    const all: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k) all.push(k);
-    }
-    staleKeys(all).forEach((k) => window.localStorage.removeItem(k));
+    pick(listStorageKeys()).forEach((k) => window.localStorage.removeItem(k));
   } catch {
     /* storage unavailable */
   }
 }
 
 function removeAllStoredCaches() {
-  try {
-    const keys: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && isCacheStorageKey(k)) keys.push(k);
-    }
-    keys.forEach((k) => window.localStorage.removeItem(k));
-  } catch {
-    /* storage unavailable */
-  }
+  removeKeys((all) => all.filter(isCacheStorageKey));
 }
 
 export function SWRProvider({ children }: { children: ReactNode }) {
   const { data: session, status } = useSession();
   const userId = session?.user?.id ?? null;
+  const role = session?.user?.role ?? null;
 
   // One in-memory cache for the life of the page. Persistence is attached to
   // it below, per user.
@@ -75,16 +72,17 @@ export function SWRProvider({ children }: { children: ReactNode }) {
     if (status === 'loading') return;
     const map = mapRef.current;
 
-    // Earlier generations can hold dollar fields or someone else's data.
-    removeStaleCaches();
+    // Only an owner persists. Earlier generations, other users' caches and,
+    // for anyone else, every cache key (v3 included) are deleted on load.
+    removeKeys((all) => cacheKeysToDelete(all, role, userId));
 
-    // Signed out, or a different user than the one the cache belongs to.
-    if (!userId || (loadedFor.current && loadedFor.current !== userId)) {
+    // Signed out, a non-owner, or a different user than the cache belongs to.
+    if (!canPersist(role, userId) || (loadedFor.current && loadedFor.current !== userId)) {
       map.clear();
       removeAllStoredCaches();
       loadedFor.current = null;
     }
-    if (!userId) return;
+    if (!canPersist(role, userId)) return;
 
     const storageKey = cacheStorageKey(userId);
     if (!storageKey) return;
@@ -113,7 +111,7 @@ export function SWRProvider({ children }: { children: ReactNode }) {
     };
     window.addEventListener('beforeunload', persist);
     return () => window.removeEventListener('beforeunload', persist);
-  }, [userId, status]);
+  }, [userId, role, status]);
 
   return (
     <SWRConfig

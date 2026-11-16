@@ -535,11 +535,10 @@ export interface AgentSignal {
 /** Body served to a non-owner when no analysis is saved. No other keys. */
 export interface AnalysisUnavailable {
   available: false;
-  ticker: string;
+  ticker?: string;
 }
 
 export interface ConsensusReport {
-  available: boolean; // false means the body is AnalysisUnavailable
   ticker: string;
   overall_signal: AnalysisSignal;
   overall_confidence: number; // 0-1
@@ -552,7 +551,6 @@ export interface ConsensusReport {
 }
 
 export interface PortfolioRiskReport {
-  available: boolean; // false means the body is AnalysisUnavailable
   var_95_1d: number | null;
   var_95_5d: number | null;
   var_95_1d_pct: number;
@@ -565,6 +563,12 @@ export interface PortfolioRiskReport {
   computed_at: string; // ISO datetime
   data_sources: string[];
 }
+
+/** What /stocks/{t}/analysis* returns. Check `available` before reading a report. */
+export type StockAnalysisResponse = (ConsensusReport & { available: true }) | AnalysisUnavailable;
+
+/** What /portfolio/risk returns. Check `available` before reading a report. */
+export type PortfolioRiskResponse = (PortfolioRiskReport & { available: true }) | AnalysisUnavailable;
 
 export interface ReturnSeriesPoint {
   date: string;      // ISO date
