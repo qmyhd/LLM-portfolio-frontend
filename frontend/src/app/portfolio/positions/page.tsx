@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpIcon,
@@ -24,7 +24,16 @@ import { AssetBadge } from '@/components/ui/AssetBadge';
 import type { Position as ApiPosition } from '@/types/api';
 import type { SyncResponse } from '@/types/ideas';
 import { toUiPosition, type UiPosition } from '@/lib/mappers';
-import { formatMoney, formatPercent, formatNumber, formatQuantity } from '@/lib/format';
+import {
+  breakdownBars,
+  isColumnHidden,
+  resolveSort,
+  signTextClass,
+  sortRows,
+  totalMarketValue,
+  uiPositionToRow,
+  type SortKey,
+} from '@/lib/holdings-view';
 import { usePrivacy } from '@/hooks/usePrivacy';
 
 type SyncStatus = 'idle' | 'syncing' | 'success' | 'partial' | 'error';
@@ -40,7 +49,8 @@ export default function PositionsPage() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<SyncFeedback>({ status: 'idle', message: '' });
-  const [sortBy, setSortBy] = useState<'value' | 'pl' | 'dayChange'>('value');
+  const [assetBreakdownPct, setAssetBreakdownPct] = useState<Record<string, number> | null>(null);
+  const [sortBy, setSortBy] = useState<SortKey>('equity');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const bucket = useBucket();
   const { hideSizes } = usePrivacy();
@@ -56,6 +66,7 @@ export default function PositionsPage() {
       const data = await res.json();
       const apiPositions: ApiPosition[] = data.positions || [];
       setPositions(apiPositions.map(toUiPosition));
+      setAssetBreakdownPct(data.summary?.assetBreakdownPct ?? null);
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Failed to fetch positions';
       setFetchError(msg);
@@ -129,27 +140,34 @@ export default function PositionsPage() {
     }
   };
 
-  const sortedPositions = [...positions].sort((a, b) => {
-    let comparison = 0;
-    switch (sortBy) {
-      case 'value':
-        comparison = a.marketValue - b.marketValue;
-        break;
-      case 'pl':
-        comparison = a.unrealizedPLPercent - b.unrealizedPLPercent;
-        break;
-      case 'dayChange':
-        comparison = a.dayChangePercent - b.dayChangePercent;
-        break;
-    }
-    return sortOrder === 'desc' ? -comparison : comparison;
-  });
+  // Rows carry the formatted text and the direction, decided from the data:
+  // a hidden dollar value never becomes $0.00, 0.0% or an "up" arrow.
+  const rows = useMemo(() => {
+    const total = totalMarketValue(positions);
+    return positions.map((p) => uiPositionToRow(p, total));
+  }, [positions]);
+  const bars = useMemo(
+    () => breakdownBars(positions, assetBreakdownPct),
+    [positions, assetBreakdownPct],
+  );
 
-  const totalValue = positions.reduce((sum, p) => sum + p.marketValue, 0);
+  // A sort on a hidden column falls back to weight, descending. The Weight
+  // header sorts by size when sizes exist and by weight itself when not.
+  const equityHidden = isColumnHidden(rows, 'equity');
+  const weightKey: SortKey = equityHidden ? 'weight' : 'equity';
+  const effectiveSort = resolveSort(rows, sortBy, sortOrder);
+  const sortedRows = sortRows(rows, sortBy, sortOrder);
 
-  const toggleSort = (column: typeof sortBy) => {
-    if (sortBy === column) {
-      setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc');
+  // Share counts hidden by the data (or by the role): use the stacked
+  // small-screen layout, which has no room for a Qty column anyway.
+  const showQty = !hideSizes && !isColumnHidden(rows, 'quantity');
+  const compact = !showQty;
+  const sm = compact ? 'hidden sm:table-cell' : '';
+
+  const toggleSort = (column: SortKey) => {
+    if (effectiveSort.key === column) {
+      setSortBy(column);
+      setSortOrder(effectiveSort.dir === 'desc' ? 'asc' : 'desc');
     } else {
       setSortBy(column);
       setSortOrder('desc');
@@ -258,47 +276,47 @@ export default function PositionsPage() {
             <thead>
               <tr className="border-b border-border text-left text-sm text-foreground-muted">
                 <th scope="col" className="px-4 py-3 font-medium">Symbol</th>
-                <th scope="col" className="px-4 py-3 font-medium">Company</th>
-                {!hideSizes && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
-                <th scope="col" className="px-4 py-3 font-medium text-right">Avg Cost</th>
-                <th scope="col" className="px-4 py-3 font-medium text-right">Price</th>
+                <th scope="col" className={`px-4 py-3 font-medium ${sm}`}>Company</th>
+                {showQty && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
+                <th scope="col" className={`px-4 py-3 font-medium text-right ${sm}`}>Avg Cost</th>
+                <th scope="col" className={`px-4 py-3 font-medium text-right ${sm}`}>Price</th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
-                  onClick={() => toggleSort('value')}
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
+                  onClick={() => toggleSort(weightKey)}
                 >
                   <span className="inline-flex items-center gap-1">
                     Weight
-                    {sortBy === 'value' && (sortOrder === 'desc'
+                    {effectiveSort.key === weightKey && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
-                  onClick={() => toggleSort('pl')}
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
+                  onClick={() => toggleSort('openPnlPercent')}
                 >
                   <span className="inline-flex items-center gap-1">
                     P/L
-                    {sortBy === 'pl' && (sortOrder === 'desc'
+                    {effectiveSort.key === 'openPnlPercent' && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
                   onClick={() => toggleSort('dayChange')}
                 >
                   <span className="inline-flex items-center gap-1">
                     Day
-                    {sortBy === 'dayChange' && (sortOrder === 'desc'
+                    {effectiveSort.key === 'dayChange' && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
+                <th scope="col" className={`px-4 py-3 font-medium ${sm}`}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -312,9 +330,9 @@ export default function PositionsPage() {
                     ))}
                   </tr>
                 ))
-              ) : sortedPositions.length === 0 ? (
+              ) : sortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={hideSizes ? 8 : 9} className="px-4 py-12 text-center">
+                  <td colSpan={showQty ? 9 : 8} className="px-4 py-12 text-center">
                     <BriefcaseIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
                     {bucket ? (
                       <>
@@ -335,7 +353,7 @@ export default function PositionsPage() {
                   </td>
                 </tr>
               ) : (
-                sortedPositions.map((pos) => (
+                sortedRows.map((pos) => (
                   <tr key={pos.symbol} className="table-row">
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1.5">
@@ -347,51 +365,52 @@ export default function PositionsPage() {
                         </Link>
                         <AssetBadge assetType={pos.assetType} />
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-foreground-muted max-w-[200px] truncate" title={pos.companyName}>
-                      {pos.companyName}
-                    </td>
-                    {!hideSizes && (
-                      <td className="px-4 py-3 text-right font-mono text-sm">
-                        {formatQuantity(pos.quantity)}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 text-right font-mono text-sm text-foreground-muted">
-                      {formatMoney(pos.averageCost)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-sm">
-                      {formatMoney(pos.currentPrice)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-sm font-medium">
-                      {formatPercent(totalValue > 0 ? (pos.marketValue / totalValue) * 100 : 0, 1)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={`inline-flex items-center gap-1 font-mono text-sm font-medium ${
-                        pos.unrealizedPL >= 0 ? 'text-profit' : 'text-loss'
-                      }`}>
-                        {pos.unrealizedPL >= 0 ? (
-                          <ArrowUpIcon className="h-3 w-3" />
-                        ) : (
-                          <ArrowDownIcon className="h-3 w-3" />
-                        )}
-                        {formatPercent(pos.unrealizedPLPercent, 2, { showSign: true })}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {pos.dayChange === 0 && pos.dayChangePercent === 0 ? (
-                        <span className="font-mono text-sm text-foreground-muted">{'\u2014'}</span>
-                      ) : (
-                        <span className={`font-mono text-sm ${
-                          pos.dayChangePercent >= 0 ? 'text-profit' : 'text-loss'
-                        }`}>
-                          {formatPercent(pos.dayChangePercent, 2, { showSign: true })}
-                        </span>
+                      {compact && (
+                        <Link
+                          href={stockHref(pos.symbol, bucket)}
+                          aria-label={`${pos.symbol} details`}
+                          className="sm:hidden mt-1 flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-sm"
+                        >
+                          <span className="font-medium text-foreground">{pos.weightText}</span>
+                          <span className={signTextClass(pos.plSign)}>{pos.plText}</span>
+                          <span className={`text-xs ${signTextClass(pos.daySign)}`}>{pos.dayText} today</span>
+                        </Link>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 text-sm text-foreground-muted max-w-[200px] truncate ${sm}`} title={pos.companyName}>
+                      {pos.companyName}
+                    </td>
+                    {showQty && (
+                      <td className="px-4 py-3 text-right font-mono text-sm">
+                        {pos.quantityText ?? '\u2014'}
+                      </td>
+                    )}
+                    <td className={`px-4 py-3 text-right font-mono text-sm text-foreground-muted ${sm}`}>
+                      {pos.avgCostText}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono text-sm ${sm}`}>
+                      {pos.priceText}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono text-sm font-medium ${sm}`}>
+                      {pos.weightText}
+                    </td>
+                    <td className={`px-4 py-3 text-right ${sm}`}>
+                      <span className={`inline-flex items-center gap-1 font-mono text-sm font-medium ${signTextClass(pos.plSign)}`}>
+                        {pos.plSign === 'up' && <ArrowUpIcon className="h-3 w-3" />}
+                        {pos.plSign === 'down' && <ArrowDownIcon className="h-3 w-3" />}
+                        {pos.plText}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 text-right ${sm}`}>
+                      <span className={`font-mono text-sm ${pos.dayText === '\u2014' ? 'text-foreground-muted' : signTextClass(pos.daySign)}`}>
+                        {pos.dayText}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 ${sm}`}>
                       <Link
                         href={stockHref(pos.symbol, bucket)}
-                        className="rounded p-1.5 text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground"
+                        aria-label={`${pos.symbol} chart`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground"
                       >
                         <ChartBarIcon className="h-4 w-4" />
                       </Link>
@@ -404,36 +423,25 @@ export default function PositionsPage() {
         </div>
       </div>
 
-      {/* Sector Breakdown */}
-      {!loading && positions.length > 0 && (
+      {/* Sector Breakdown (asset-type shares when dollar values are hidden) */}
+      {!loading && bars && (
         <div className="card p-4">
           <h3 className="mb-4 font-medium text-foreground">Sector Breakdown</h3>
           <div className="space-y-3">
-            {Object.entries(
-              positions.reduce((acc, pos) => {
-                const sector = pos.sector || 'Other';
-                acc[sector] = (acc[sector] || 0) + pos.marketValue;
-                return acc;
-              }, {} as Record<string, number>)
-            )
-              .sort(([, a], [, b]) => b - a)
-              .map(([sector, value]) => {
-                const percent = totalValue > 0 ? (value / totalValue) * 100 : 0;
-                return (
-                  <div key={sector}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="text-foreground-muted">{sector}</span>
-                      <span className="text-foreground">{formatNumber(percent, 1)}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-background-tertiary">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            {bars.map((b) => (
+              <div key={b.label}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span className="text-foreground-muted">{b.label}</span>
+                  <span className="text-foreground">{b.percentText}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-background-tertiary">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, Math.max(0, b.percent))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

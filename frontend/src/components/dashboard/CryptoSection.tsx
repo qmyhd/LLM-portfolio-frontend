@@ -10,9 +10,8 @@ import {
 import { usePortfolio } from '@/hooks';
 import { useBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
-import { formatMoney, formatPercent, formatQuantity } from '@/lib/format';
 import { usePrivacy } from '@/hooks/usePrivacy';
-import { pnlTextColor, pnlBgColor } from '@/lib/colors';
+import { cryptoHeader, signBgClass, signTextClass, toHoldingRow } from '@/lib/holdings-view';
 import { CardSpotlight } from '@/components/ui/CardSpotlight';
 
 const LS_SHOW_CRYPTO = 'show-crypto';
@@ -43,23 +42,15 @@ export function CryptoSection() {
     });
   }, [data?.positions]);
 
-  const totalValue = useMemo(() =>
-    cryptoPositions.reduce((s, p) => s + p.equity, 0),
-    [cryptoPositions],
-  );
+  const rows = useMemo(() => cryptoPositions.map(toHoldingRow), [cryptoPositions]);
 
-  const totalPnl = useMemo(() =>
-    cryptoPositions.reduce((s, p) => s + p.openPnl, 0),
-    [cryptoPositions],
+  // Weight and P/L: from dollars when the server sent them, otherwise from
+  // its percentages. Decided by the data, not by the browser's role.
+  const header = useMemo(
+    () => cryptoHeader(cryptoPositions, data?.summary),
+    [cryptoPositions, data?.summary],
   );
-
-  const totalCost = useMemo(() =>
-    cryptoPositions.reduce((s, p) => s + p.quantity * p.averageBuyPrice, 0),
-    [cryptoPositions],
-  );
-  const totalPnlPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0;
-  const portfolioEquity = data?.summary?.totalEquity ?? 0;
-  const cryptoWeight = portfolioEquity > 0 ? (totalValue / portfolioEquity) * 100 : null;
+  const showQty = !hideSizes && header.showQuantity;
 
   // Don't render if no crypto positions
   if (cryptoPositions.length === 0) return null;
@@ -69,26 +60,26 @@ export function CryptoSection() {
       {/* Header */}
       <button
         onClick={toggle}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-background-hover transition-colors"
+        className="w-full min-h-[44px] flex items-center justify-between gap-2 px-4 py-3 text-left hover:bg-background-hover transition-colors"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0">
           <h2 className="text-sm font-semibold">
             Crypto
             <span className="ml-1.5 text-xs font-normal text-foreground-muted">
               ({cryptoPositions.length})
             </span>
           </h2>
-          {cryptoWeight != null && (
+          {header.showWeight && (
             <span className="text-sm font-mono text-foreground-muted">
-              {formatPercent(cryptoWeight, 1)} of portfolio
+              {header.weightText} of portfolio
             </span>
           )}
-          <span className={clsx('text-xs font-mono', pnlTextColor(totalPnlPct))}>
-            {formatPercent(totalPnlPct, 2, { showSign: true })}
+          <span className={clsx('text-xs font-mono', signTextClass(header.pnlSign))}>
+            {header.pnlText}
           </span>
         </div>
         {isOpen ? (
-          <ChevronUpIcon className="w-4 h-4 text-foreground-muted" />
+          <ChevronUpIcon className="w-4 h-4 flex-shrink-0 text-foreground-muted" />
         ) : (
           <ChevronDownIcon className="w-4 h-4 text-foreground-muted" />
         )}
@@ -103,12 +94,12 @@ export function CryptoSection() {
                 <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-foreground-muted text-left">
                   Symbol
                 </th>
-                {!hideSizes && (
+                {showQty && (
                   <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-foreground-muted text-right">
                     Qty
                   </th>
                 )}
-                <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-foreground-muted text-right">
+                <th className={clsx('px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-foreground-muted text-right', !showQty && 'hidden sm:table-cell')}>
                   Price
                 </th>
                 <th className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-foreground-muted text-right">
@@ -120,39 +111,44 @@ export function CryptoSection() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {cryptoPositions.map((position) => (
+              {rows.map((row) => (
                 <tr
-                  key={position.symbol}
+                  key={row.symbol}
                   className="hover:bg-background-hover transition-colors"
                 >
                   <td className="px-3 py-2.5">
                     <Link
-                      href={stockHref(position.symbol, bucket)}
-                      className="hover:text-primary transition-colors font-mono font-semibold text-sm"
+                      href={stockHref(row.symbol, bucket)}
+                      className="flex flex-col justify-center min-h-[40px] hover:text-primary transition-colors"
                     >
-                      {position.symbol}
+                      <span className="font-mono font-semibold text-sm">{row.symbol}</span>
+                      {!showQty && (
+                        <span className="sm:hidden text-[11px] text-foreground-muted font-mono">
+                          {row.priceText}
+                        </span>
+                      )}
                     </Link>
                   </td>
-                  {!hideSizes && (
+                  {showQty && (
                     <td className="px-3 py-2.5 text-right font-mono text-sm text-foreground-muted">
-                      {formatQuantity(position.quantity)}
+                      {row.quantityText ?? '—'}
                     </td>
                   )}
-                  <td className="px-3 py-2.5 text-right font-mono text-sm">
-                    {formatMoney(position.currentPrice)}
+                  <td className={clsx('px-3 py-2.5 text-right font-mono text-sm', !showQty && 'hidden sm:table-cell')}>
+                    {row.priceText}
                   </td>
                   <td className="px-3 py-2.5 text-right font-mono text-sm">
-                    {formatPercent(position.portfolioDiversity, 1)}
+                    {row.weightText}
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     <span
                       className={clsx(
                         'inline-block px-2 py-0.5 rounded text-xs font-mono font-medium',
-                        pnlTextColor(position.openPnlPercent),
-                        pnlBgColor(position.openPnlPercent),
+                        signTextClass(row.plSign),
+                        signBgClass(row.plSign),
                       )}
                     >
-                      {formatPercent(position.openPnlPercent, 2, { showSign: true })}
+                      {row.plText}
                     </span>
                   </td>
                 </tr>
