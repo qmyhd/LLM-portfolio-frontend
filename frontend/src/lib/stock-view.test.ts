@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Position, StockProfileCurrent } from "@/types/api";
 import {
   analysisState,
+  riskState,
   dataSources,
   markerLabel,
   positionCardModel,
@@ -347,5 +348,31 @@ describe("analysisState and dataSources", () => {
     expect(dataSources({ data_sources: null })).toEqual([]);
     expect(dataSources(null)).toEqual([]);
     expect(dataSources({ data_sources: "x" })).toEqual([]);
+  });
+});
+
+describe("riskState", () => {
+  const report = {
+    var_95_1d_pct: 1.2,
+    var_95_5d_pct: 2.6,
+    concentration_hhi: 0.1,
+    diversification_ratio: 1.4,
+    sector_exposure: {},
+  };
+  it("is unavailable for { available: false } and for empty or non-object bodies", () => {
+    expect(riskState({ available: false })).toBe("unavailable");
+    expect(riskState(null)).toBe("unavailable");
+    expect(riskState({})).toBe("unavailable");
+    expect(riskState("x")).toBe("unavailable");
+  });
+  it("is unavailable when a field the card reads is missing or not a number", () => {
+    expect(riskState({ available: true })).toBe("unavailable");
+    expect(riskState({ error: "boom" })).toBe("unavailable");
+    expect(riskState({ ...report, concentration_hhi: undefined })).toBe("unavailable");
+    expect(riskState({ ...report, var_95_1d_pct: null })).toBe("unavailable");
+  });
+  it("is ready for a report, with or without the available flag", () => {
+    expect(riskState({ ...report, available: true })).toBe("ready");
+    expect(riskState(report)).toBe("ready");
   });
 });

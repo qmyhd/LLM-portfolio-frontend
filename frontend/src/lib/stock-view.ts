@@ -245,3 +245,25 @@ export function dataSources(response: unknown): string[] {
   const ds = (response as Record<string, unknown>).data_sources;
   return Array.isArray(ds) ? ds.filter((s): s is string => typeof s === 'string') : [];
 }
+
+/**
+ * Same rule for the portfolio risk body: `unavailable` for `{available: false}`,
+ * a missing, empty or non-object body, or one missing the numbers the risk
+ * card reads without a guard; `ready` for a report (an old one has no
+ * `available` key).
+ */
+export function riskState(response: unknown): AnalysisState {
+  if (response === null || response === undefined || typeof response !== 'object') return 'unavailable';
+  const r = response as Record<string, unknown>;
+  if (r.available === false) return 'unavailable';
+  const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  if (
+    !finite(r.concentration_hhi) ||
+    !finite(r.var_95_1d_pct) ||
+    !finite(r.var_95_5d_pct) ||
+    !finite(r.diversification_ratio)
+  ) {
+    return 'unavailable';
+  }
+  return 'ready';
+}

@@ -8,10 +8,11 @@ import {
 import { Skeleton } from '@/components/ui/Skeleton';
 import { formatNumber, formatPercent } from '@/lib/format';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
-import type { PortfolioRiskReport } from '@/types/api';
+import { riskState } from '@/lib/stock-view';
+import type { PortfolioRiskReport, PortfolioRiskResponse } from '@/types/api';
 
 export function PortfolioRiskCard() {
-  const [risk, setRisk] = useState<PortfolioRiskReport | null>(null);
+  const [risk, setRisk] = useState<PortfolioRiskResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const bucket = useBucket();
 
@@ -46,13 +47,24 @@ export function PortfolioRiskCard() {
 
   if (!risk) return null;
 
-  const hhi = risk.concentration_hhi;
+  if (riskState(risk) === 'unavailable') {
+    return (
+      <div className="card p-4">
+        <span className="text-sm font-medium text-foreground-muted">Portfolio Risk</span>
+        <p className="mt-2 text-sm text-foreground-muted">Not analysed yet.</p>
+      </div>
+    );
+  }
+  // Narrow for the compiler: riskState checked the fields the card reads.
+  const report = risk as PortfolioRiskReport;
+
+  const hhi = report.concentration_hhi;
   const concentrationLevel = hhi < 0.15 ? 'Diversified' : hhi < 0.25 ? 'Moderate' : 'Concentrated';
   const concentrationColor = hhi < 0.15 ? 'text-green-400' : hhi < 0.25 ? 'text-yellow-400' : 'text-red-400';
   const Icon = hhi >= 0.25 ? ExclamationTriangleIcon : ShieldCheckIcon;
 
   // Top sector exposures (up to 3)
-  const topSectors = Object.entries(risk.sector_exposure || {})
+  const topSectors = Object.entries(report.sector_exposure || {})
     .sort(([, a], [, b]) => b - a)
     .slice(0, 3);
 
@@ -71,7 +83,7 @@ export function PortfolioRiskCard() {
         <div className="flex justify-between text-sm">
           <span className="text-foreground-muted">VaR 95% (1D)</span>
           <span className="font-mono text-loss">
-            -{formatPercent(risk.var_95_1d_pct, 1)}
+            -{formatPercent(report.var_95_1d_pct, 1)}
           </span>
         </div>
 
@@ -79,7 +91,7 @@ export function PortfolioRiskCard() {
         <div className="flex justify-between text-sm">
           <span className="text-foreground-muted">VaR 95% (5D)</span>
           <span className="font-mono text-loss">
-            -{formatPercent(risk.var_95_5d_pct, 1)}
+            -{formatPercent(report.var_95_5d_pct, 1)}
           </span>
         </div>
 
@@ -92,7 +104,7 @@ export function PortfolioRiskCard() {
         {/* Diversification Ratio */}
         <div className="flex justify-between text-sm">
           <span className="text-foreground-muted">Diversification</span>
-          <span className="font-mono text-foreground">{formatNumber(risk.diversification_ratio, 2)}x</span>
+          <span className="font-mono text-foreground">{formatNumber(report.diversification_ratio, 2)}x</span>
         </div>
       </div>
 
