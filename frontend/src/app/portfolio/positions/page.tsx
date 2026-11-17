@@ -164,6 +164,18 @@ export default function PositionsPage() {
   const compact = !showQty;
   const sm = compact ? 'hidden sm:table-cell' : '';
 
+  // Loading placeholder cells follow the same column visibility as the rows.
+  const skeletonCells = [
+    '', sm, ...(showQty ? [''] : []), sm, sm, sm, sm, sm, sm,
+  ];
+
+  const sortOptions: { key: SortKey; label: string }[] = [
+    { key: weightKey, label: 'Weight' },
+    { key: 'openPnlPercent', label: 'Return' },
+    { key: 'dayChange', label: 'Today' },
+    { key: 'symbol', label: 'Ticker' },
+  ];
+
   const toggleSort = (column: SortKey) => {
     if (effectiveSort.key === column) {
       setSortBy(column);
@@ -269,6 +281,26 @@ export default function PositionsPage() {
           per-stock cost / unrealized columns inside the table below still
           show that detail row-by-row. */}
 
+      {/* Small-screen sort: the header row is hidden when sizes are hidden */}
+      {compact && (
+        <label className="flex items-center gap-2 text-sm text-foreground-muted sm:hidden">
+          Sort by
+          <select
+            value={effectiveSort.key}
+            onChange={(e) => {
+              const key = e.target.value as SortKey;
+              setSortBy(key);
+              setSortOrder(key === 'symbol' ? 'asc' : 'desc');
+            }}
+            className="min-h-[40px] flex-1 bg-background-secondary border border-border rounded-md px-3 py-2 text-sm text-foreground"
+          >
+            {sortOptions.map((o) => (
+              <option key={o.key} value={o.key}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {/* Positions Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -323,8 +355,8 @@ export default function PositionsPage() {
               {loading ? (
                 [...Array(8)].map((_, i) => (
                   <tr key={i} className="border-b border-border/50">
-                    {[...Array(9)].map((_, j) => (
-                      <td key={j} className="px-4 py-3">
+                    {skeletonCells.map((cls, j) => (
+                      <td key={j} className={`px-4 py-3 ${cls}`}>
                         <div className="skeleton h-4 w-16 rounded" />
                       </td>
                     ))}
@@ -371,9 +403,15 @@ export default function PositionsPage() {
                           aria-label={`${pos.symbol} details`}
                           className="sm:hidden mt-1 flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-sm"
                         >
-                          <span className="font-medium text-foreground">{pos.weightText}</span>
-                          <span className={signTextClass(pos.plSign)}>{pos.plText}</span>
-                          <span className={`text-xs ${signTextClass(pos.daySign)}`}>{pos.dayText} today</span>
+                          <span className="font-medium text-foreground">
+                            {pos.weightText} <span className="text-xs font-normal text-foreground-muted">of portfolio</span>
+                          </span>
+                          <span className={signTextClass(pos.plSign)}>
+                            {pos.plText} <span className="text-xs text-foreground-muted">return</span>
+                          </span>
+                          <span className={signTextClass(pos.daySign)}>
+                            {pos.dayText} <span className="text-xs text-foreground-muted">today</span>
+                          </span>
                         </Link>
                       )}
                     </td>
@@ -426,9 +464,11 @@ export default function PositionsPage() {
       {/* Sector Breakdown (asset-type shares when dollar values are hidden) */}
       {!loading && bars && (
         <div className="card p-4">
-          <h3 className="mb-4 font-medium text-foreground">Sector Breakdown</h3>
+          <h3 className="mb-4 font-medium text-foreground">
+            {bars.source === 'assetType' ? 'Asset mix' : 'Sector Breakdown'}
+          </h3>
           <div className="space-y-3">
-            {bars.map((b) => (
+            {bars.bars.map((b) => (
               <div key={b.label}>
                 <div className="mb-1 flex justify-between text-sm">
                   <span className="text-foreground-muted">{b.label}</span>

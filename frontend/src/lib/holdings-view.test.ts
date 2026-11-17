@@ -319,7 +319,8 @@ describe("cryptoHeader", () => {
     expect(h.weightText).toBe("—");
     expect(h.pnlText).toBe("—");
     expect(h.pnlSign).toBe("flat");
-    expect(h.showWeight).toBe(true);
+    // no weight: the header omits "of portfolio" entirely
+    expect(h.showWeight).toBe(false);
     expect(`${h.weightText} ${h.pnlText}`).not.toMatch(BAD);
   });
 
@@ -346,15 +347,17 @@ describe("breakdownBars", () => {
       toUiPosition(pos({ symbol: "A", equity: 300 })),
       toUiPosition(pos({ symbol: "B", equity: 100 })),
     ];
-    expect(breakdownBars(ui, { equity: 99 })).toEqual([
-      { label: "Other", percent: 100, percentText: "100.0%" },
-    ]);
+    expect(breakdownBars(ui, { equity: 99 })).toEqual({
+      source: "sector",
+      bars: [{ label: "Other", percent: 100, percentText: "100.0%" }],
+    });
   });
 
   it("hidden dollars: uses assetBreakdownPct, largest first, labelled", () => {
     const ui = [toUiPosition(guest())];
     const bars = breakdownBars(ui, { crypto: 10.04, equity: 70, etf: 19.96, cash: 0 });
-    expect(bars).toEqual([
+    expect(bars?.source).toBe("assetType");
+    expect(bars?.bars).toEqual([
       { label: "Equity", percent: 70, percentText: "70.0%" },
       { label: "ETF", percent: 19.96, percentText: "20.0%" },
       { label: "Crypto", percent: 10.04, percentText: "10.0%" },
@@ -370,8 +373,51 @@ describe("breakdownBars", () => {
     expect(breakdownBars(ui, { equity: NaN })).toBeNull();
   });
 
+  it("no positions: no block, for an owner and for a guest", () => {
+    expect(breakdownBars([], { equity: 100 })).toBeNull();
+    expect(breakdownBars([], null)).toBeNull();
+  });
+
+  it("a share below 0.05% prints <0.1%, not 0.0%", () => {
+    const ui = [toUiPosition(guest())];
+    const bars = breakdownBars(ui, { equity: 99.97, crypto: 0.03 });
+    expect(bars?.bars.map((b) => b.percentText)).toEqual(["100.0%", "<0.1%"]);
+  });
+
   it("labels unknown asset types", () => {
     expect(assetTypeLabel("bond")).toBe("Bond");
     expect(assetTypeLabel("")).toBe("Other");
+  });
+});
+
+describe("tiny weights", () => {
+  it("guest rows and crypto header print <0.1% for a weight that rounds to 0.0%", () => {
+    expect(toHoldingRow(guest({ portfolioDiversity: 0.03 })).weightText).toBe("<0.1%");
+    expect(toHoldingRow(guest({ portfolioDiversity: 0.05 })).weightText).toBe("0.1%");
+    expect(toHoldingRow(guest({ portfolioDiversity: 0 })).weightText).toBe("0.0%");
+    const ui = toUiPosition(guest({ portfolioDiversity: 0.01 }));
+    expect(uiPositionToRow(ui, null).weightText).toBe("<0.1%");
+    const h = cryptoHeader(
+      [guest({ assetType: "crypto" })],
+      summary({ totalEquity: null, cryptoWeightPct: 0.02, cryptoPnlPct: 1 }),
+    );
+    expect(h.weightText).toBe("<0.1%");
+  });
+
+  it("an owner's output is unchanged", () => {
+    expect(toHoldingRow(pos({ portfolioDiversity: 0.03 })).weightText).toBe("0.0%");
+  });
+});
+
+describe("saved weight key maps to the viewer's own column", () => {
+  const owner = [toHoldingRow(pos({ symbol: "A" })), toHoldingRow(pos({ symbol: "B" }))];
+  const hiddenRows = [toHoldingRow(guest({ symbol: "A" })), toHoldingRow(guest({ symbol: "B" }))];
+
+  it("owner: weight highlights the equity column, direction kept", () => {
+    expect(resolveSort(owner, "weight", "asc")).toEqual({ key: "equity", dir: "asc" });
+  });
+  it("guest: equity maps to weight, descending", () => {
+    expect(resolveSort(hiddenRows, "equity", "asc")).toEqual({ key: "weight", dir: "desc" });
+    expect(resolveSort(hiddenRows, "weight", "asc")).toEqual({ key: "weight", dir: "asc" });
   });
 });

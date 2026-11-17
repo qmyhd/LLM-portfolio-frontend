@@ -33,6 +33,15 @@ export function signBgClass(sign: Sign): string {
   return 'bg-background-tertiary';
 }
 
+/**
+ * A weight for a viewer who can't see dollars: anything that would round to
+ * "0.0%" but is above zero reads "<0.1%" instead.
+ */
+export function guestWeightText(pct: number | null | undefined): string {
+  if (!isHidden(pct) && Number.isFinite(pct) && pct > 0 && pct < 0.05) return '<0.1%';
+  return formatPercent(pct, 1);
+}
+
 /** A finite number, or null when hidden, missing or not finite. */
 function num(v: number | null | undefined): number | null {
   return isHidden(v) || !Number.isFinite(v) ? null : v;
@@ -86,7 +95,7 @@ export function toHoldingRow(p: Position): HoldingRow {
     price: num(p.currentPrice),
     plSign: signOf(plPct),
     daySign: signOf(dayPct),
-    weightText: formatPercent(weightPct, 1),
+    weightText: isHidden(p.equity) ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: formatPercent(dayPct, 2, { showSign: true }),
     avgCostText: formatMoney(num(p.averageBuyPrice)),
@@ -147,7 +156,7 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
     price: num(p.currentPrice),
     plSign,
     daySign,
-    weightText: formatPercent(weightPct, 1),
+    weightText: mv === null ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: dayIsDash ? '—' : formatPercent(dayPct, 2, { showSign: true }),
     avgCostText: formatMoney(num(p.averageCost)),
@@ -197,6 +206,9 @@ export function resolveSort(
 ): { key: SortKey; dir: SortDir } {
   const safeDir: SortDir = dir === 'asc' ? 'asc' : 'desc';
   if (!isSortKey(key)) return { key: 'weight', dir: 'desc' };
+  // Weight and size are the same column: map a saved key to whichever this
+  // viewer has, so the right header is highlighted.
+  if (key === 'weight' && !isColumnHidden(rows, 'equity')) return { key: 'equity', dir: safeDir };
   if ((key === 'equity' || key === 'quantity') && isColumnHidden(rows, key)) {
     return { key: 'weight', dir: 'desc' };
   }
@@ -245,7 +257,7 @@ export function sortRows(rows: HoldingRow[], key: string, dir: string): HoldingR
 // ---------------------------------------------------------------------------
 
 export interface CryptoHeader {
-  /** false only for an owner whose portfolio equity is 0 (as before: no weight shown). */
+  /** false when there is no weight to show: omit the "of portfolio" text. */
   showWeight: boolean;
   weightPct: number | null;
   weightText: string;
@@ -271,12 +283,10 @@ export function cryptoHeader(
   const weightFromDollars = equityOk && !isHidden(portfolioEquity);
 
   let weightPct: number | null;
-  let showWeight = true;
   if (weightFromDollars) {
     const value = crypto.reduce((s, p) => s + (p.equity as number), 0);
     const pe = portfolioEquity as number;
     weightPct = pe > 0 ? (value / pe) * 100 : null;
-    showWeight = weightPct !== null;
   } else {
     weightPct = num(summary?.cryptoWeightPct);
   }
@@ -292,9 +302,9 @@ export function cryptoHeader(
   }
 
   return {
-    showWeight,
+    showWeight: weightPct !== null,
     weightPct,
-    weightText: formatPercent(weightPct, 1),
+    weightText: weightFromDollars ? formatPercent(weightPct, 1) : guestWeightText(weightPct),
     pnlPct,
     pnlText: formatPercent(pnlPct, 2, { showSign: true }),
     pnlSign: signOf(pnlPct),
@@ -328,8 +338,18 @@ export function assetTypeLabel(key: string): string {
   return ASSET_LABELS[k] ?? k.charAt(0).toUpperCase() + k.slice(1);
 }
 
-function bar(label: string, percent: number): BreakdownBar {
-  return { label, percent, percentText: `${formatNumber(percent, 1)}%` };
+function bar(label: string, percent: number, guest = false): BreakdownBar {
+  return {
+    label,
+    percent,
+    percentText: guest ? guestWeightText(percent) : `${formatNumber(percent, 1)}%`,
+  };
+}
+
+export interface Breakdown {
+  /** "sector" for an owner's groups; "assetType" for the server's shares. */
+  source: 'sector' | 'assetType';
+  bars: BreakdownBar[];
 }
 
 /**
@@ -341,7 +361,7 @@ function bar(label: string, percent: number): BreakdownBar {
 export function breakdownBars(
   positions: UiPosition[],
   assetBreakdownPct: Record<string, number> | null | undefined,
-): BreakdownBar[] | null {
+): Breakdown | null {
   const total = totalMarketValue(positions);
   if (total !== null && positions.length > 0) {
     const groups: Record<string, number> = {};
@@ -349,15 +369,16 @@ export function breakdownBars(
       const sector = p.sector || 'Other';
       groups[sector] = (groups[sector] || 0) + (p.marketValue as number);
     }
-    return Object.entries(groups)
+    const bars = Object.entries(groups)
       .sort(([, a], [, b]) => b - a)
       .map(([sector, value]) => bar(sector, total > 0 ? (value / total) * 100 : 0));
+    return { source: 'sector', bars };
   }
 
-  if (!assetBreakdownPct) return null;
+  if (positions.length === 0 || !assetBreakdownPct) return null;
   const bars = Object.entries(assetBreakdownPct)
     .filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v > 0)
     .sort(([, a], [, b]) => b - a)
-    .map(([k, v]) => bar(assetTypeLabel(k), v));
-  return bars.length > 0 ? bars : null;
+    .map(([k, v]) => bar(assetTypeLabel(k), v, true));
+  return bars.length > 0 ? { source: 'assetType', bars } : null;
 }
