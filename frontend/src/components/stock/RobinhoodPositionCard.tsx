@@ -30,7 +30,7 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
   const [loading, setLoading] = useState(true);
   const bucket = useBucket();
   const { hideSizes } = usePrivacy();
-  const { data: profile } = useSWR<StockProfileCurrent>(
+  const { data: profile, error: profileError } = useSWR<StockProfileCurrent>(
     withBucket(`/api/stocks/${ticker}`, bucket),
     profileFetcher,
     { revalidateOnFocus: false, dedupingInterval: 30000 },
@@ -73,11 +73,28 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
     );
   }
 
-  const model = rows
-    ? positionCardModel({ positions: rows.positions, totalEquity: rows.totalEquity, profile, hideSizes })
-    : null;
+  const model = positionCardModel({
+    positions: rows?.positions ?? [],
+    totalEquity: rows?.totalEquity ?? null,
+    profile,
+    profileState: profile ? 'ready' : profileError ? 'error' : 'loading',
+    hideSizes,
+  });
 
-  if (!model || model.kind === 'none') {
+  if (model.kind === 'loading') {
+    return (
+      <div className="card p-4 animate-pulse">
+        <div className="skeleton h-4 w-24 mb-3 rounded" />
+        <div className="skeleton h-6 w-32 mb-2 rounded" />
+        <div className="skeleton h-3 w-full rounded" />
+      </div>
+    );
+  }
+
+  // Can't tell whether it is held: say nothing rather than "No position".
+  if (model.kind === 'unknown') return null;
+
+  if (model.kind === 'none') {
     return (
       <div className="card p-4">
         <div className="flex items-center gap-2 text-foreground-muted mb-2">

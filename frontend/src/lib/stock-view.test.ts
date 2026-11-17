@@ -119,8 +119,50 @@ describe("positionCardModel, hidden money", () => {
     expect(m.kind).toBe("none");
   });
 
-  it("is the No position state when there is no row", () => {
-    expect(positionCardModel({ positions: [], totalEquity: null, profile: heldProfile }).kind).toBe("none");
+  it("builds a held card from the profile alone when there is no row", () => {
+    const m = positionCardModel({
+      positions: [],
+      totalEquity: null,
+      profile: { ...heldProfile, unrealizedPnlPct: -3.5, avgBuyPrice: 42, positionWeightPct: 0.03 },
+    });
+    expect(m.kind).toBe("position");
+    expect(m.heroText).toBe("-3.50%");
+    expect(m.heroArrow).toBe("▼");
+    expect(m.avgCostText).toBe("$42.00");
+    expect(m.weightText).toBe("<0.1%");
+    expect(m.todayText).toBe("—");
+    expect(m.sharesText).toBeNull();
+    expect(m.accounts).toEqual([]);
+    for (const t of allText(m)) expect(t).not.toMatch(BAD);
+  });
+
+  it("is loading when there is no row and the profile has not loaded", () => {
+    expect(positionCardModel({ positions: [], totalEquity: null, profile: null }).kind).toBe("loading");
+    expect(
+      positionCardModel({ positions: [], totalEquity: null, profile: null, profileState: "loading" }).kind,
+    ).toBe("loading");
+  });
+
+  it("is unknown (never No position) when there is no row and the profile failed", () => {
+    expect(
+      positionCardModel({ positions: [], totalEquity: null, profile: null, profileState: "error" }).kind,
+    ).toBe("unknown");
+  });
+
+  it("is No position when the profile says not held, with or without rows", () => {
+    const p = { ...heldProfile, held: false };
+    expect(positionCardModel({ positions: [], totalEquity: null, profile: p }).kind).toBe("none");
+  });
+
+  it("still shows a row's position when the profile failed", () => {
+    const m = positionCardModel({
+      positions: [hiddenPos()],
+      totalEquity: null,
+      profile: null,
+      profileState: "error",
+    });
+    expect(m.kind).toBe("position");
+    expect(m.heroText).toBe("+10.00%");
   });
 
   it("shows dashes, not zeros, for percentages the server did not send", () => {
@@ -291,8 +333,13 @@ describe("analysisState and dataSources", () => {
     expect(analysisState("")).toBe("unavailable");
   });
   it("is ready for a report, with or without the available flag", () => {
-    expect(analysisState({ available: true, ticker: "AAA", overall_signal: "buy" })).toBe("ready");
-    expect(analysisState({ ticker: "AAA", overall_signal: "buy" })).toBe("ready");
+    expect(analysisState({ available: true, ticker: "AAA", overall_signal: "buy", agent_signals: [] })).toBe("ready");
+    expect(analysisState({ ticker: "AAA", overall_signal: "buy", agent_signals: [] })).toBe("ready");
+  });
+  it("is unavailable for an object that is not a usable report", () => {
+    expect(analysisState({ error: "boom" })).toBe("unavailable");
+    expect(analysisState({ available: true })).toBe("unavailable");
+    expect(analysisState({ available: true, overall_signal: "buy" })).toBe("unavailable");
   });
   it("returns the data sources, and [] when missing", () => {
     expect(dataSources({ data_sources: ["Price history", "News"] })).toEqual(["Price history", "News"]);

@@ -31,15 +31,21 @@ export interface PositionCardInput {
   positions: Position[];
   /** `summary.totalEquity`; null for a non-owner. */
   totalEquity: number | null | undefined;
-  /** /api/stocks/{t}; null while loading or if it failed. */
+  /** /api/stocks/{t}; null while loading or if it failed (see `profileState`). */
   profile?: CardProfile | null;
+  /** Where the profile fetch stands. Default: 'ready' when `profile` is set, else 'loading'. */
+  profileState?: 'loading' | 'ready' | 'error';
   /** The browser's role flag. May hide more; never shows more. */
   hideSizes?: boolean;
 }
 
 export interface PositionCardModel {
-  /** 'none' renders the "No position" state. */
-  kind: 'none' | 'position';
+  /**
+   * 'none' renders the "No position" state (only when the profile says not
+   * held); 'loading' the skeleton; 'unknown' renders nothing, since we can't
+   * tell whether it is held.
+   */
+  kind: 'none' | 'position' | 'loading' | 'unknown';
   /** '▲', '▼', or '' when there is no total return to show. */
   heroArrow: '▲' | '▼' | '';
   heroText: string;
@@ -56,7 +62,7 @@ export interface PositionCardModel {
   accounts: { name: string; sharesText: string }[];
 }
 
-const NO_POSITION: PositionCardModel = {
+const EMPTY: PositionCardModel = {
   kind: 'none',
   heroArrow: '',
   heroText: '—',
@@ -120,13 +126,17 @@ function ownerModel(
   };
 }
 
+/**
+ * Card from percentages only. `positions[0]` (the backend merges a ticker's
+ * accounts into one row) backs up the profile; with no row the profile alone
+ * is used and Today reads "—".
+ */
 function hiddenModel(positions: Position[], profile: CardProfile | null | undefined): PositionCardModel {
-  // The backend merges a ticker's accounts into one row, so the first is the whole position.
-  const row = positions[0];
-  const retPct = num(profile?.unrealizedPnlPct) ?? num(row.openPnlPercent);
-  const dayPct = num(row.dayChangePercent);
-  const avgCost = num(profile?.avgBuyPrice) ?? num(row.averageBuyPrice);
-  const weightPct = num(profile?.positionWeightPct) ?? num(row.portfolioDiversity);
+  const row: Position | undefined = positions[0];
+  const retPct = num(profile?.unrealizedPnlPct) ?? num(row?.openPnlPercent);
+  const dayPct = num(row?.dayChangePercent);
+  const avgCost = num(profile?.avgBuyPrice) ?? num(row?.averageBuyPrice);
+  const weightPct = num(profile?.positionWeightPct) ?? num(row?.portfolioDiversity);
 
   return {
     kind: 'position',
@@ -150,15 +160,22 @@ function hiddenModel(positions: Position[], profile: CardProfile | null | undefi
  * hidden: the server's percentages (total return, today, share of portfolio)
  * and the per-share average cost, never recomputed from dollars; no shares
  * line, no account lines. Not held (the profile says so, or there is no row):
- * the "No position" state. An owner's rows are authoritative, so `held` is
- * only consulted when the money is hidden.
+ * the "No position" state. Held with no row (portfolio still loading or failed)
+ * is a card built from the profile alone, for every role: we never claim "No
+ * position" for something held. An owner's rows are authoritative, so `held`
+ * is only consulted when the money is hidden or absent.
  */
 export function positionCardModel(input: PositionCardInput): PositionCardModel {
   const { positions, totalEquity, profile, hideSizes = false } = input;
-  if (positions.length === 0) return NO_POSITION;
-  if (hasMoney(positions)) return ownerModel(positions, totalEquity, hideSizes);
-  if (profile?.held === false) return NO_POSITION;
-  return hiddenModel(positions, profile);
+  const state = input.profileState ?? (profile ? 'ready' : 'loading');
+  if (positions.length > 0 && hasMoney(positions)) return ownerModel(positions, totalEquity, hideSizes);
+  if (state === 'ready' && profile) {
+    if (profile.held === false) return EMPTY;
+    return hiddenModel(positions, profile);
+  }
+  // No usable profile: rows alone can still show a position; with none, we don't know.
+  if (positions.length > 0) return hiddenModel(positions, profile);
+  return { ...EMPTY, kind: state === 'error' ? 'unknown' : 'loading' };
 }
 
 // ---------------------------------------------------------------------------
@@ -208,14 +225,17 @@ export function showTradeActivity(
 export type AnalysisState = 'unavailable' | 'ready';
 
 /**
- * `unavailable` for `{available: false}` and for a missing or empty body;
- * `ready` for anything else (an old report has no `available` key).
+ * `unavailable` for `{available: false}`, for a missing or empty body and for
+ * an object that is not a usable report; `ready` for a report (an old one has
+ * no `available` key).
  */
 export function analysisState(response: unknown): AnalysisState {
   if (response === null || response === undefined || typeof response !== 'object') return 'unavailable';
   const r = response as Record<string, unknown>;
   if (r.available === false) return 'unavailable';
-  if (Object.keys(r).length === 0) return 'unavailable';
+  // The panel reads these without guards; anything else (an {error} body,
+  // {available: true} alone) is not a report.
+  if (typeof r.overall_signal !== 'string' || !Array.isArray(r.agent_signals)) return 'unavailable';
   return 'ready';
 }
 

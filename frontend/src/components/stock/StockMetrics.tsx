@@ -133,21 +133,19 @@ export function StockMetrics({ ticker }: StockMetricsProps) {
         // unique to the stats panel (order count breakdown + first trade).
         // Keyed on `held` and the order counts, which every viewer gets,
         // not on a share count that a non-owner never receives.
-        data.totalOrdersCount > 0 && (
-          <div>
-            <SectionHeader title="Trade Activity" icon={BanknotesIcon} />
-            <MetricRow
-              label="Total Orders"
-              value={`${data.totalOrdersCount} (${data.buyOrdersCount}B / ${data.sellOrdersCount}S)`}
-            />
-            {!hideSizes && data.avgOrderSize != null && (
-              <MetricRow label="Avg Order" value={formatMoney(data.avgOrderSize)} />
-            )}
-            {data.firstTradeDate && (
-              <MetricRow label="First Trade" value={new Date(data.firstTradeDate).toLocaleDateString()} />
-            )}
-          </div>
-        )
+        <div>
+          <SectionHeader title="Trade Activity" icon={BanknotesIcon} />
+          <MetricRow
+            label="Total Orders"
+            value={`${data.totalOrdersCount} (${data.buyOrdersCount}B / ${data.sellOrdersCount}S)`}
+          />
+          {!hideSizes && data.avgOrderSize != null && (
+            <MetricRow label="Avg Order" value={formatMoney(data.avgOrderSize)} />
+          )}
+          {data.firstTradeDate && (
+            <MetricRow label="First Trade" value={new Date(data.firstTradeDate).toLocaleDateString()} />
+          )}
+        </div>
       )}
 
       {/* Sentiment Metrics */}
