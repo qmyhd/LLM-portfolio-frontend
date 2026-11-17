@@ -10,6 +10,7 @@ import { formatNumber, formatCompact, formatMoney, formatSignedPct } from '@/lib
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { pnlTextColor, trendDirection } from '@/lib/colors';
 import type { StockProfileCurrent } from '@/types/api';
+import { showTradeActivity } from '@/lib/stock-view';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 
 interface StockMetricsProps {
@@ -126,10 +127,12 @@ export function StockMetrics({ ticker }: StockMetricsProps) {
       </div>
 
       {/* Position Metrics */}
-      {data.currentPositionQty != null && data.currentPositionQty > 0 && (
+      {showTradeActivity(data) && (
         // Shares / Value / Avg Cost / Unrealized P/L all live in the
         // RobinhoodPositionCard above; this section is for the bits
         // unique to the stats panel (order count breakdown + first trade).
+        // Keyed on `held` and the order counts, which every viewer gets,
+        // not on a share count that a non-owner never receives.
         data.totalOrdersCount > 0 && (
           <div>
             <SectionHeader title="Trade Activity" icon={BanknotesIcon} />

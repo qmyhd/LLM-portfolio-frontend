@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { clsx } from 'clsx';
 import { formatNumber } from '@/lib/format';
+import { isHidden } from '@/lib/guest-view';
+import { markerLabel } from '@/lib/stock-view';
 import useSWR from 'swr';
 import {
   ArrowUpIcon,
@@ -178,7 +180,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
             position: o.action === 'BUY' ? ('belowBar' as const) : ('aboveBar' as const),
             color: o.action === 'BUY' ? '#3ba55d' : '#ef5350',
             shape: o.action === 'BUY' ? ('arrowUp' as const) : ('arrowDown' as const),
-            text: `${o.action} ${o.quantity}`,
+            text: markerLabel(o),
           }));
         candleSeries.setMarkers(markers);
       }
@@ -376,11 +378,13 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
                 ) : (
                   <ArrowDownIcon className="h-3 w-3" />
                 )}
-                {hoveredOrder.action} {hoveredOrder.quantity} shares
+                {markerLabel(hoveredOrder, 'long')}
               </div>
-              <div className="text-foreground-muted mt-1">
-                @ ${formatNumber(hoveredOrder.price)}
-              </div>
+              {!isHidden(hoveredOrder.quantity) && (
+                <div className="text-foreground-muted mt-1">
+                  @ ${formatNumber(hoveredOrder.price)}
+                </div>
+              )}
               <div className="text-foreground-muted">
                 {new Date(hoveredOrder.date).toLocaleDateString()}
               </div>
@@ -417,7 +421,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
                     {selectedOrder.action}
                   </span>
                   <span className="text-foreground font-medium">
-                    {selectedOrder.quantity} shares @ ${formatNumber(selectedOrder.price)}
+                    {markerLabel(selectedOrder, 'detail')}
                   </span>
                 </div>
                 <div className="text-sm text-foreground-muted">
