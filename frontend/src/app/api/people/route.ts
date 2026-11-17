@@ -6,7 +6,7 @@ import { backendFetch, requireRole } from '@/lib/api-client';
 // GET /api/people?status=&category=&tier= -> backend GET /people
 export async function GET(request: NextRequest) {
   try {
-    await requireRole('guest');
+    await requireRole('owner');
     const qs = new URLSearchParams();
     const status = request.nextUrl.searchParams.get('status');
     const category = request.nextUrl.searchParams.get('category');

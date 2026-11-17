@@ -143,6 +143,24 @@ describe("decide: guest", () => {
     expect(guest("/settings/users")).toEqual({ action: "redirect", to: "/settings" });
     expect(guest("/settings/users/x")).toEqual({ action: "redirect", to: "/settings" });
   });
+  it("is blocked from the people directory and unmatched identities", () => {
+    for (const p of ["/api/people", "/api/people/3", "/api/people/3/revisions", "/api/identities/unmatched"]) {
+      expect(guest(p)).toEqual(NEEDS_OWNER);
+    }
+  });
+  it("keeps the public credibility constants", () => {
+    expect(guest("/api/credibility/categories")).toEqual(NEXT);
+    expect(guest("/api/credibility/tier-multipliers")).toEqual(NEXT);
+  });
+  it("is path-bounded on people and identities", () => {
+    expect(guest("/api/peoplex")).toEqual(NEXT);
+    expect(guest("/api/identitiesx")).toEqual(NEXT);
+  });
+  it("is sent from /credibility to /", () => {
+    expect(guest("/credibility")).toEqual({ action: "redirect", to: "/" });
+    expect(guest("/credibility/x")).toEqual({ action: "redirect", to: "/" });
+    expect(guest("/credibilityx")).toEqual(NEXT);
+  });
   it("may open /settings and /settings/usersx", () => {
     expect(guest("/settings")).toEqual(NEXT);
     expect(guest("/settings/usersx")).toEqual(NEXT);
@@ -162,6 +180,8 @@ describe("decide: owner", () => {
     expect(owner("/")).toEqual(NEXT);
     expect(owner("/settings/users")).toEqual(NEXT);
     expect(owner("/api/connections")).toEqual(NEXT);
+    expect(owner("/credibility")).toEqual(NEXT);
+    expect(owner("/api/people")).toEqual(NEXT);
     expect(owner("/api/users/abc", "DELETE")).toEqual(NEXT);
     expect(owner("/api/stocks/NVDA/profile", "PUT")).toEqual(NEXT);
   });

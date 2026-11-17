@@ -108,7 +108,12 @@ export function decide({
 
   if (isApi) {
     if (isOwner) return { action: "next" };
-    if (onPath(pathname, "/api/connections") || onPath(pathname, "/api/users")) {
+    if (
+      onPath(pathname, "/api/connections") ||
+      onPath(pathname, "/api/users") ||
+      onPath(pathname, "/api/people") ||
+      onPath(pathname, "/api/identities")
+    ) {
       return NEEDS_OWNER;
     }
     if (MUTATING_METHODS.has(method.toUpperCase()) &&
@@ -120,6 +125,10 @@ export function decide({
 
   if (onPath(pathname, "/settings/users") && !isOwner) {
     return { action: "redirect", to: "/settings" };
+  }
+
+  if (onPath(pathname, "/credibility") && !isOwner) {
+    return { action: "redirect", to: "/" };
   }
 
   return { action: "next" };

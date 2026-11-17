@@ -16,6 +16,7 @@ import type {
   CredibilityCategory,
 } from '@/types/credibility';
 import { apiFetcher } from '@/lib/api-fetcher';
+import { usePrivacy } from '@/hooks/usePrivacy';
 
 const fetcher = apiFetcher;
 
@@ -27,7 +28,9 @@ export function usePeople(opts?: { status?: string; category?: string; tier?: st
   if (opts?.category) qs.set('category', opts.category);
   if (opts?.tier) qs.set('tier', opts.tier);
   const s = qs.toString();
-  const url = `/api/people${s ? `?${s}` : ''}`;
+  // Owner only: a null key means no fetch (guests would get a 403).
+  const { isOwner } = usePrivacy();
+  const url = isOwner ? `/api/people${s ? `?${s}` : ''}` : null;
 
   const { data, error, isLoading, mutate } = useSWR<{ people: PersonListItem[] }>(
     url,
@@ -39,7 +42,8 @@ export function usePeople(opts?: { status?: string; category?: string; tier?: st
 }
 
 export function usePerson(id: number | null) {
-  const url = id != null ? `/api/people/${id}` : null;
+  const { isOwner } = usePrivacy();
+  const url = isOwner && id != null ? `/api/people/${id}` : null;
 
   const { data, error, isLoading, mutate } = useSWR<PersonDetail>(url, fetcher, swrConfig);
 
@@ -47,7 +51,8 @@ export function usePerson(id: number | null) {
 }
 
 export function usePersonRevisions(id: number | null) {
-  const url = id != null ? `/api/people/${id}/revisions` : null;
+  const { isOwner } = usePrivacy();
+  const url = isOwner && id != null ? `/api/people/${id}/revisions` : null;
 
   const { data, error, isLoading, mutate } = useSWR<{ id: number; revisions: PersonRevision[] }>(
     url,
@@ -59,8 +64,9 @@ export function usePersonRevisions(id: number | null) {
 }
 
 export function useUnmatchedIdentities() {
+  const { isOwner } = usePrivacy();
   const { data, error, isLoading, mutate } = useSWR<{ unmatched: UnmatchedIdentity[] }>(
-    '/api/identities/unmatched',
+    isOwner ? '/api/identities/unmatched' : null,
     fetcher,
     swrConfig,
   );

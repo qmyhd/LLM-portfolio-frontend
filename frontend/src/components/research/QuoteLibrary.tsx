@@ -30,10 +30,13 @@ export function QuoteLibrary() {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search text…" className={FIELD} />
-        <select value={personId} onChange={(e) => setPersonId(e.target.value)} className={FIELD}>
-          <option value="">All speakers</option>
-          {people.map((p) => <option key={p.id} value={String(p.id)}>{p.fullName}</option>)}
-        </select>
+        {/* People directory is owner-only: no list for guests, so no dropdown. */}
+        {people.length > 0 && (
+          <select value={personId} onChange={(e) => setPersonId(e.target.value)} className={FIELD}>
+            <option value="">All speakers</option>
+            {people.map((p) => <option key={p.id} value={String(p.id)}>{p.fullName}</option>)}
+          </select>
+        )}
         <select value={category} onChange={(e) => setCategory(e.target.value)} className={FIELD}>
           <option value="">All buckets</option>
           {categories.map((c) => <option key={c.slug} value={c.slug}>{c.label}</option>)}
