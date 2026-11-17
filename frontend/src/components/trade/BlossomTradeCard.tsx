@@ -56,7 +56,7 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
         borderColor: 'border-l-foreground-muted',
         badgeBg: 'bg-foreground-muted/20',
         badgeText: 'text-foreground-muted',
-        icon: '▼',
+        icon: '\u25BC',
         label: 'SELL',
       };
     }
@@ -65,7 +65,7 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
       borderColor: profitable ? 'border-l-profit' : 'border-l-loss',
       badgeBg: profitable ? 'bg-profit/20' : 'bg-loss/20',
       badgeText: profitable ? 'text-profit' : 'text-loss',
-      icon: '▼',
+      icon: '\u25BC',
       label: 'SELL',
     };
   }

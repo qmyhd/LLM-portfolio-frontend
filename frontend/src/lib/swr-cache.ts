@@ -91,12 +91,64 @@ export function isCacheStorageKey(key: string): boolean {
 export const PENDING_REDIRECT_WINDOW_MS = 30_000;
 const UPDATE_TIMEOUT_MS = 4_000;
 
+/** sessionStorage key for the "already sent to /pending" guard. */
+export const PENDING_GUARD_KEY = "pending-redirect-at";
+
+export function serializePendingGuard(at: number, userId: string | null | undefined): string {
+  return JSON.stringify({ at, userId: userId ?? null });
+}
+
+function parsePendingGuard(
+  raw: string | null | undefined
+): { at: number; userId: string | null } | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { at?: unknown; userId?: unknown };
+    if (typeof v.at !== "number" || !Number.isFinite(v.at)) return null;
+    return { at: v.at, userId: typeof v.userId === "string" ? v.userId : null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * True when this user was already sent to /pending in the last 30 s, so a
+ * second redirect would loop. The page then shows the "access changed" notice.
+ */
+export function pendingGuardBlocks(
+  raw: string | null | undefined,
+  userId: string | null | undefined,
+  now: number
+): boolean {
+  const g = parsePendingGuard(raw);
+  if (!g || g.userId !== (userId ?? null)) return false;
+  return now - g.at >= 0 && now - g.at < PENDING_REDIRECT_WINDOW_MS;
+}
+
+/**
+ * True when the stored guard should be removed: /pending loaded (the
+ * redirect worked), the entry is unreadable, or it belongs to another user
+ * (sign-in or sign-out happened since).
+ */
+export function shouldClearPendingGuard(
+  raw: string | null | undefined,
+  ctx: { pathname: string; userId: string | null | undefined }
+): boolean {
+  if (raw === null || raw === undefined) return false;
+  const g = parsePendingGuard(raw);
+  if (!g) return true;
+  return ctx.pathname === "/pending" || g.userId !== (ctx.userId ?? null);
+}
+
+export const ACCESS_CHANGED_TEXT =
+  "Your access has changed. Sign out and sign in again to continue.";
+
 export interface AuthRedirectDeps {
   /** next-auth `update`: re-reads the role into the cookie when given an argument. */
   update: (data: unknown) => Promise<unknown>;
   navigate: (to: string) => void;
-  /** Last /pending redirect time (ms), from sessionStorage, or null. */
-  lastPendingRedirect: () => number | null;
+  /** The 30 s guard says a /pending redirect already happened. */
+  isPendingBlocked: () => boolean;
   markPendingRedirect: (at: number) => void;
   now: () => number;
 }
@@ -105,25 +157,29 @@ export interface AuthRedirectDeps {
  * Carry out an auth redirect. For /pending the session is refreshed first
  * (`update({})`) so the cookie says pending before the browser navigates;
  * otherwise the middleware would bounce a still-"guest" cookie back to "/".
- * If a /pending redirect already happened in the last 30 s (the refresh did
- * not take) it does nothing, so a failure can't loop across page loads.
- * Returns true when it navigated.
+ * If the guard says a /pending redirect already happened it does nothing and
+ * returns false (the caller shows the "access changed" notice), so a failed
+ * refresh cannot loop across page loads. Returns true when it navigated.
  */
 export async function performAuthRedirect(
   target: "/pending" | "/login",
   deps: AuthRedirectDeps
 ): Promise<boolean> {
   if (target === "/pending") {
-    const last = deps.lastPendingRedirect();
-    if (last !== null && deps.now() - last < PENDING_REDIRECT_WINDOW_MS) return false;
+    if (deps.isPendingBlocked()) return false;
     deps.markPendingRedirect(deps.now());
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       await Promise.race([
         deps.update({}),
-        new Promise((resolve) => setTimeout(resolve, UPDATE_TIMEOUT_MS)),
+        new Promise((resolve) => {
+          timer = setTimeout(resolve, UPDATE_TIMEOUT_MS);
+        }),
       ]);
     } catch {
-      /* navigate anyway; the guard above stops a loop */
+      /* navigate anyway; the guard stops a loop */
+    } finally {
+      clearTimeout(timer);
     }
   }
   deps.navigate(target);

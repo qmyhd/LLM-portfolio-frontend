@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { performAuthRedirect, authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
+import { pendingGuardBlocks, serializePendingGuard, shouldClearPendingGuard, performAuthRedirect, authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
 import type { AuthRedirectDeps } from "@/lib/swr-cache";
 
 describe("cacheStorageKey", () => {
@@ -159,7 +159,7 @@ describe("performAuthRedirect", () => {
         return {};
       },
       navigate: (to) => calls.push(`navigate:${to}`),
-      lastPendingRedirect: () => null,
+      isPendingBlocked: () => false,
       markPendingRedirect: () => calls.push("mark"),
       now: () => 1_000_000,
       ...over,
@@ -173,22 +173,52 @@ describe("performAuthRedirect", () => {
     expect(calls).toEqual(["mark", "update", "navigate:/pending"]);
   });
   it("still navigates when the refresh fails", async () => {
-    const { d, calls } = deps({ update: async () => { throw new Error("x"); } });
+    const { d, calls } = deps({
+      update: async () => {
+        throw new Error("x");
+      },
+    });
     await performAuthRedirect("/pending", d);
     expect(calls).toEqual(["mark", "navigate:/pending"]);
   });
-  it("does not redirect to /pending twice within 30 seconds", async () => {
-    const { d, calls } = deps({ lastPendingRedirect: () => 1_000_000 - 5_000 });
+  it("does nothing and returns false when the guard blocks", async () => {
+    const { d, calls } = deps({ isPendingBlocked: () => true });
     expect(await performAuthRedirect("/pending", d)).toBe(false);
     expect(calls).toEqual([]);
-  });
-  it("redirects again after the window", async () => {
-    const { d } = deps({ lastPendingRedirect: () => 1_000_000 - 31_000 });
-    expect(await performAuthRedirect("/pending", d)).toBe(true);
   });
   it("sends /login straight away without a refresh", async () => {
     const { d, calls } = deps();
     await performAuthRedirect("/login", d);
     expect(calls).toEqual(["navigate:/login"]);
+  });
+});
+
+describe("pending redirect guard", () => {
+  const raw = serializePendingGuard(1_000_000, "u1");
+
+  it("blocks a second redirect within 30 s for the same user", () => {
+    expect(pendingGuardBlocks(raw, "u1", 1_000_000 + 5_000)).toBe(true);
+  });
+  it("allows it after the window", () => {
+    expect(pendingGuardBlocks(raw, "u1", 1_000_000 + 30_000)).toBe(false);
+  });
+  it("does not block another user or an empty or unreadable entry", () => {
+    expect(pendingGuardBlocks(raw, "u2", 1_000_001)).toBe(false);
+    expect(pendingGuardBlocks(null, "u1", 1_000_001)).toBe(false);
+    expect(pendingGuardBlocks("junk", "u1", 1_000_001)).toBe(false);
+  });
+  it("is cleared when /pending loads", () => {
+    expect(shouldClearPendingGuard(raw, { pathname: "/pending", userId: "u1" })).toBe(true);
+  });
+  it("is cleared when the user changes, including sign-out", () => {
+    expect(shouldClearPendingGuard(raw, { pathname: "/", userId: "u2" })).toBe(true);
+    expect(shouldClearPendingGuard(raw, { pathname: "/", userId: null })).toBe(true);
+  });
+  it("is kept for the same user elsewhere; an absent entry needs nothing", () => {
+    expect(shouldClearPendingGuard(raw, { pathname: "/", userId: "u1" })).toBe(false);
+    expect(shouldClearPendingGuard(null, { pathname: "/pending", userId: "u1" })).toBe(false);
+  });
+  it("allows a fresh redirect after the entry is cleared", () => {
+    expect(pendingGuardBlocks(null, "u1", 1_000_000 + 1_000)).toBe(false);
   });
 });

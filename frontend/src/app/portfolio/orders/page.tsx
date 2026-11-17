@@ -148,7 +148,9 @@ export default function OrdersPage() {
                     {' '}· {order.status === 'filled' ? order.quantity : `${order.filledQuantity}/${order.quantity}`} · {formatMoney(order.totalValue)}
                   </span>
                 ) : (
-                  <span className="text-foreground-muted"> · {pctText(order.tradePct)} of portfolio</span>
+                  <span className="text-foreground-muted">
+                    {tradePctLabel(order.tradePct) ? ` · ${tradePctLabel(order.tradePct)} of portfolio` : ''}
+                  </span>
                 )}
               </p>
             </div>

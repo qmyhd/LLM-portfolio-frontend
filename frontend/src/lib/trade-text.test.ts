@@ -84,6 +84,12 @@ describe("tradeLine, owner (today's wording)", () => {
   });
 });
 
+describe("tradeLine, owner-shaped row with null units", () => {
+  it("uses the hidden-size wording (a decision: more informative, shows no size)", () => {
+    expect(tradeLine(trade({ units: null }))).toBe("Bought NVDA @ $165.36 · 0.04% of portfolio");
+  });
+});
+
 describe("formatShares", () => {
   it.each([
     [2, "2"],

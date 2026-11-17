@@ -21,22 +21,33 @@
  * (see RefreshingIndicator).
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { SWRConfig } from 'swr';
 import type { Cache } from 'swr';
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import {
   authFailureTarget,
   cacheKeysToDelete,
   cacheStorageKey,
   canPersist,
   isCacheStorageKey,
+  ACCESS_CHANGED_TEXT,
+  PENDING_GUARD_KEY,
+  pendingGuardBlocks,
   performAuthRedirect,
+  serializePendingGuard,
+  shouldClearPendingGuard,
   shouldPersistKey,
 } from '@/lib/swr-cache';
 
-const PENDING_KEY = 'pending-redirect-at';
+function readGuard(): string | null {
+  try {
+    return window.sessionStorage.getItem(PENDING_GUARD_KEY);
+  } catch {
+    return null;
+  }
+}
 
 function listStorageKeys(): string[] {
   const keys: string[] = [];
@@ -70,6 +81,20 @@ export function SWRProvider({ children }: { children: ReactNode }) {
   const mapRef = useRef<Map<string, unknown>>(new Map());
   const loadedFor = useRef<string | null>(null);
   const redirected = useRef(false);
+  const [accessChanged, setAccessChanged] = useState(false);
+
+  // Drop the /pending guard once /pending has loaded, and when the signed-in
+  // user changes, so a stale entry cannot suppress a later real redirect.
+  useEffect(() => {
+    if (status === 'loading') return;
+    if (shouldClearPendingGuard(readGuard(), { pathname: window.location.pathname, userId })) {
+      try {
+        window.sessionStorage.removeItem(PENDING_GUARD_KEY);
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  }, [userId, status]);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -126,29 +151,39 @@ export function SWRProvider({ children }: { children: ReactNode }) {
           if (!target || redirected.current) return;
           if (window.location.pathname === target) return;
           redirected.current = true;
-          void performAuthRedirect(target, {
+          performAuthRedirect(target, {
             update,
             navigate: (to) => window.location.assign(to),
-            lastPendingRedirect: () => {
-              try {
-                const v = window.sessionStorage.getItem(PENDING_KEY);
-                return v ? Number(v) : null;
-              } catch {
-                return null;
-              }
-            },
+            isPendingBlocked: () => pendingGuardBlocks(readGuard(), userId, Date.now()),
             markPendingRedirect: (at) => {
               try {
-                window.sessionStorage.setItem(PENDING_KEY, String(at));
+                window.sessionStorage.setItem(PENDING_GUARD_KEY, serializePendingGuard(at, userId));
               } catch {
                 /* storage unavailable */
               }
             },
             now: () => Date.now(),
+          }).then((navigated) => {
+            if (!navigated && target === '/pending') setAccessChanged(true);
           });
         },
       }}
     >
+      {accessChanged && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 px-4 py-2.5 m-3 rounded-lg text-sm bg-status-warning/10 text-status-warning border border-status-warning/20"
+        >
+          <span className="flex-1">{ACCESS_CHANGED_TEXT}</span>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: '/login' })}
+            className="font-medium underline underline-offset-2 hover:opacity-80 flex-shrink-0 inline-flex items-center min-h-[40px] px-2"
+          >
+            Sign out
+          </button>
+        </div>
+      )}
       {children}
     </SWRConfig>
   );
