@@ -2,10 +2,11 @@
 
 import { clsx } from 'clsx';
 import Link from 'next/link';
-import { formatMoney, formatNumber, formatDate, formatPercent } from '@/lib/format';
+import { formatMoney, formatDate, formatPercent } from '@/lib/format';
+import { isHidden } from '@/lib/guest-view';
+import { tradeLine, tradeTone } from '@/lib/trade-text';
 import { pnlTextColor } from '@/lib/colors';
 import { useBucket } from '@/contexts/BucketContext';
-import { usePrivacy } from '@/hooks/usePrivacy';
 import { stockHref } from '@/lib/bucket';
 import type { EnrichedTrade } from '@/types/api';
 
@@ -47,25 +48,24 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
   }
 
   if (type === 'SELL') {
-    // realizedPnl is null when the position is fully closed (no current cost
-    // basis available) or when the backend can't compute P/L. Default to a
-    // neutral style in that case rather than falsely flagging the SELL as
-    // profitable.
-    if (trade.realizedPnl == null) {
+    // The colour comes from the realized percent. With none (position fully
+    // closed, or hidden) the SELL stays neutral rather than looking profitable.
+    const tone = tradeTone(trade);
+    if (tone === 'flat') {
       return {
         borderColor: 'border-l-foreground-muted',
         badgeBg: 'bg-foreground-muted/20',
         badgeText: 'text-foreground-muted',
-        icon: '\u25BC',
+        icon: '▼',
         label: 'SELL',
       };
     }
-    const profitable = trade.realizedPnl >= 0;
+    const profitable = tone === 'up';
     return {
       borderColor: profitable ? 'border-l-profit' : 'border-l-loss',
       badgeBg: profitable ? 'bg-profit/20' : 'bg-loss/20',
       badgeText: profitable ? 'text-profit' : 'text-loss',
-      icon: '\u25BC',
+      icon: '▼',
       label: 'SELL',
     };
   }
@@ -90,40 +90,11 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
   };
 }
 
-/**
- * Build the action description, e.g. "Bought 10 shares @ $150.25".
- * When `hideSizes` is set (guests and family), the share count and dividend $ amount
- * are dropped — only the direction and execution price remain.
- */
-function buildActionText(trade: EnrichedTrade, hideSizes: boolean): string {
-  const type = trade.type.toUpperCase();
-
-  if (type === 'DIVIDEND') {
-    return hideSizes ? 'Dividend received' : `${formatMoney(Math.abs(trade.amount))} dividend received`;
-  }
-
-  const verb = type === 'BUY' ? 'Bought' : type === 'SELL' ? 'Sold' : type;
-  const parts: string[] = [verb];
-
-  if (!hideSizes && trade.units != null && trade.units !== 0) {
-    const qty = Math.abs(trade.units);
-    const formatted = qty % 1 === 0 ? formatNumber(qty, 0) : formatNumber(qty, 4);
-    parts.push(`${formatted} shares`);
-  }
-
-  if (trade.price != null && trade.price > 0) {
-    parts.push(`@ ${formatMoney(trade.price)}`);
-  }
-
-  return parts.join(' ');
-}
-
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
 
 export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: BlossomTradeCardProps) {
-  const { hideSizes } = usePrivacy();
   const style = getTradeStyle(trade);
   const type = trade.type.toUpperCase();
   const isSell = type === 'SELL';
@@ -156,7 +127,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
           {showSymbol && (
             <Link
               href={stockHref(trade.symbol, bucket)}
-              className="font-mono font-semibold text-sm hover:text-primary transition-colors truncate"
+              className="font-mono font-semibold text-sm hover:text-primary transition-colors truncate inline-flex items-center min-h-[40px]"
             >
               {trade.symbol}
             </Link>
@@ -171,7 +142,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
 
       {/* Action text: "Bought 10 shares @ $150.25" */}
       <p className="text-sm text-foreground-muted mt-1.5">
-        {buildActionText(trade, hideSizes)}
+        {tradeLine(trade)}
       </p>
 
       {/* Realized P/L for SELL trades — percent only (no P/L $) */}
@@ -226,10 +197,10 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
         </div>
       )}
 
-      {/* Fee + description (non-compact only) */}
-      {!compact && (trade.fee > 0 || trade.description) && (
+      {/* Fee + description (non-compact only; the server sends neither to non-owners) */}
+      {!compact && ((!isHidden(trade.fee) && trade.fee > 0) || trade.description) && (
         <div className="mt-2 flex items-center gap-2 text-xs text-foreground-subtle">
-          {trade.fee > 0 && <span>Fee: {formatMoney(trade.fee)}</span>}
+          {!isHidden(trade.fee) && trade.fee > 0 && <span>Fee: {formatMoney(trade.fee)}</span>}
           {trade.description && (
             <span className="truncate">{trade.description}</span>
           )}

@@ -122,9 +122,11 @@ export async function requireRole(min: AppRole) {
   }
 
   if (!hasRole(role, min)) {
+    // Same text the middleware gives a pending cookie: the browser matches it
+    // to send a revoked user to /pending.
     throw errorResponse(
       role === "pending"
-        ? "This account has no access yet - ask the owner"
+        ? "This account is waiting for approval"
         : `This action requires the ${min} role`,
       403
     );

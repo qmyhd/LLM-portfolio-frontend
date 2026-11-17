@@ -53,7 +53,7 @@ export default function PositionsPage() {
   const [sortBy, setSortBy] = useState<SortKey>('equity');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const bucket = useBucket();
-  const { hideSizes } = usePrivacy();
+  const { hideSizes, isOwner } = usePrivacy();
 
   const fetchPositions = useCallback(async () => {
     try {
@@ -204,14 +204,16 @@ export default function PositionsPage() {
           <p className="text-foreground-muted">Your current holdings</p>
         </div>
 
-        <button
-          onClick={syncBrokerage}
-          disabled={syncFeedback.status === 'syncing'}
-          className="btn-primary inline-flex items-center gap-2"
-        >
-          <ArrowPathIcon className={`h-4 w-4 ${syncFeedback.status === 'syncing' ? 'animate-spin' : ''}`} />
-          {syncFeedback.status === 'syncing' ? 'Syncing...' : 'Sync Brokerage'}
-        </button>
+        {isOwner && (
+          <button
+            onClick={syncBrokerage}
+            disabled={syncFeedback.status === 'syncing'}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            <ArrowPathIcon className={`h-4 w-4 ${syncFeedback.status === 'syncing' ? 'animate-spin' : ''}`} />
+            {syncFeedback.status === 'syncing' ? 'Syncing...' : 'Sync Brokerage'}
+          </button>
+        )}
       </div>
 
       {/* Sync Feedback Banner */}

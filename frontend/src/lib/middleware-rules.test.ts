@@ -169,3 +169,12 @@ describe("decide: owner", () => {
     expect(owner("/pending")).toEqual({ action: "redirect", to: "/" });
   });
 });
+
+describe("decide: a just-revoked session (cookie refreshed to pending)", () => {
+  it("lets a pending cookie reach /pending", () => {
+    expect(as("pending")("/pending")).toEqual(NEXT);
+  });
+  it("sends a pending cookie on / to /pending", () => {
+    expect(as("pending")("/")).toEqual({ action: "redirect", to: "/pending" });
+  });
+});

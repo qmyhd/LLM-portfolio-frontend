@@ -5,20 +5,9 @@
 import useSWR from 'swr';
 import { useBucket } from '@/contexts/BucketContext';
 import type { ActivitiesResponse } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<ActivitiesResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Activities error: ${detail}`
-        : `Failed to fetch activities (${response.status})`,
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Activities error', fallback: 'Failed to fetch activities' }) as (url: string) => Promise<ActivitiesResponse>;
 
 interface UseActivitiesOptions {
   activityType?: string;

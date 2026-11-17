@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
+import { performAuthRedirect, authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
+import type { AuthRedirectDeps } from "@/lib/swr-cache";
 
 describe("cacheStorageKey", () => {
   it("is per user", () => {
@@ -146,5 +147,48 @@ describe("staleKeys exact matching", () => {
       "app-swr-cache",
       "app-swr-cache-v2",
     ]);
+  });
+});
+
+describe("performAuthRedirect", () => {
+  function deps(over: Partial<AuthRedirectDeps> = {}) {
+    const calls: string[] = [];
+    const d: AuthRedirectDeps = {
+      update: async () => {
+        calls.push("update");
+        return {};
+      },
+      navigate: (to) => calls.push(`navigate:${to}`),
+      lastPendingRedirect: () => null,
+      markPendingRedirect: () => calls.push("mark"),
+      now: () => 1_000_000,
+      ...over,
+    };
+    return { d, calls };
+  }
+
+  it("refreshes the session before navigating to /pending", async () => {
+    const { d, calls } = deps();
+    expect(await performAuthRedirect("/pending", d)).toBe(true);
+    expect(calls).toEqual(["mark", "update", "navigate:/pending"]);
+  });
+  it("still navigates when the refresh fails", async () => {
+    const { d, calls } = deps({ update: async () => { throw new Error("x"); } });
+    await performAuthRedirect("/pending", d);
+    expect(calls).toEqual(["mark", "navigate:/pending"]);
+  });
+  it("does not redirect to /pending twice within 30 seconds", async () => {
+    const { d, calls } = deps({ lastPendingRedirect: () => 1_000_000 - 5_000 });
+    expect(await performAuthRedirect("/pending", d)).toBe(false);
+    expect(calls).toEqual([]);
+  });
+  it("redirects again after the window", async () => {
+    const { d } = deps({ lastPendingRedirect: () => 1_000_000 - 31_000 });
+    expect(await performAuthRedirect("/pending", d)).toBe(true);
+  });
+  it("sends /login straight away without a refresh", async () => {
+    const { d, calls } = deps();
+    await performAuthRedirect("/login", d);
+    expect(calls).toEqual(["navigate:/login"]);
   });
 });

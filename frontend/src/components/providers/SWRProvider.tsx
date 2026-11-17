@@ -15,7 +15,7 @@
  *   removed, so a shared browser never shows the previous person's data.
  * - Global onError — a 403 "waiting for approval" or a 401 "sign in again"
  *   from any request sends the browser to /pending or /login (full navigation,
- *   once).
+ *   once). For /pending the session is refreshed with update({}) first.
  *
  * Stale data is clearly marked as "updating" by consumers via `isValidating`
  * (see RefreshingIndicator).
@@ -32,8 +32,11 @@ import {
   cacheStorageKey,
   canPersist,
   isCacheStorageKey,
+  performAuthRedirect,
   shouldPersistKey,
 } from '@/lib/swr-cache';
+
+const PENDING_KEY = 'pending-redirect-at';
 
 function listStorageKeys(): string[] {
   const keys: string[] = [];
@@ -58,7 +61,7 @@ function removeAllStoredCaches() {
 }
 
 export function SWRProvider({ children }: { children: ReactNode }) {
-  const { data: session, status } = useSession();
+  const { data: session, status, update } = useSession();
   const userId = session?.user?.id ?? null;
   const role = session?.user?.role ?? null;
 
@@ -123,7 +126,26 @@ export function SWRProvider({ children }: { children: ReactNode }) {
           if (!target || redirected.current) return;
           if (window.location.pathname === target) return;
           redirected.current = true;
-          window.location.assign(target);
+          void performAuthRedirect(target, {
+            update,
+            navigate: (to) => window.location.assign(to),
+            lastPendingRedirect: () => {
+              try {
+                const v = window.sessionStorage.getItem(PENDING_KEY);
+                return v ? Number(v) : null;
+              } catch {
+                return null;
+              }
+            },
+            markPendingRedirect: (at) => {
+              try {
+                window.sessionStorage.setItem(PENDING_KEY, String(at));
+              } catch {
+                /* storage unavailable */
+              }
+            },
+            now: () => Date.now(),
+          });
         },
       }}
     >

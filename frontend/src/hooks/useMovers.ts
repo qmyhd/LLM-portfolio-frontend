@@ -8,20 +8,9 @@ import useSWR from 'swr';
 import { useLiveUpdates } from './useLiveUpdates';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { MoversResponse } from '@/types/ideas';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<MoversResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Movers error: ${detail}`
-        : `Failed to fetch movers (${response.status})`
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Movers error', fallback: 'Failed to fetch movers' }) as (url: string) => Promise<MoversResponse>;
 
 interface UseMoversOptions {
   limit?: number;

@@ -86,3 +86,46 @@ export function authFailureTarget(error: unknown): "/pending" | "/login" | null 
 export function isCacheStorageKey(key: string): boolean {
   return key.startsWith(`${BASE_KEY}:`) || staleKeys([key]).length > 0;
 }
+
+/** Remember a /pending redirect for this long, to break a loop across page loads. */
+export const PENDING_REDIRECT_WINDOW_MS = 30_000;
+const UPDATE_TIMEOUT_MS = 4_000;
+
+export interface AuthRedirectDeps {
+  /** next-auth `update`: re-reads the role into the cookie when given an argument. */
+  update: (data: unknown) => Promise<unknown>;
+  navigate: (to: string) => void;
+  /** Last /pending redirect time (ms), from sessionStorage, or null. */
+  lastPendingRedirect: () => number | null;
+  markPendingRedirect: (at: number) => void;
+  now: () => number;
+}
+
+/**
+ * Carry out an auth redirect. For /pending the session is refreshed first
+ * (`update({})`) so the cookie says pending before the browser navigates;
+ * otherwise the middleware would bounce a still-"guest" cookie back to "/".
+ * If a /pending redirect already happened in the last 30 s (the refresh did
+ * not take) it does nothing, so a failure can't loop across page loads.
+ * Returns true when it navigated.
+ */
+export async function performAuthRedirect(
+  target: "/pending" | "/login",
+  deps: AuthRedirectDeps
+): Promise<boolean> {
+  if (target === "/pending") {
+    const last = deps.lastPendingRedirect();
+    if (last !== null && deps.now() - last < PENDING_REDIRECT_WINDOW_MS) return false;
+    deps.markPendingRedirect(deps.now());
+    try {
+      await Promise.race([
+        deps.update({}),
+        new Promise((resolve) => setTimeout(resolve, UPDATE_TIMEOUT_MS)),
+      ]);
+    } catch {
+      /* navigate anyway; the guard above stops a loop */
+    }
+  }
+  deps.navigate(target);
+  return true;
+}

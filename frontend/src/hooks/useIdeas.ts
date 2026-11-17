@@ -8,6 +8,7 @@
 import useSWR from 'swr';
 import { useLiveUpdates } from './useLiveUpdates';
 import type { StockIdea } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
 export interface IdeasData {
   ideas: StockIdea[];
@@ -25,19 +26,7 @@ interface UseIdeasOptions {
   disablePolling?: boolean;
 }
 
-const fetcher = async (url: string): Promise<IdeasData> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Ideas error: ${detail}`
-        : `Failed to fetch ideas (${response.status})`
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Ideas error', fallback: 'Failed to fetch ideas' }) as (url: string) => Promise<IdeasData>;
 
 /**
  * Hook to fetch and poll trading ideas for a specific ticker.

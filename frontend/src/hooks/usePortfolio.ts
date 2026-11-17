@@ -9,6 +9,7 @@ import useSWR from 'swr';
 import { useLiveUpdates } from './useLiveUpdates';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { PortfolioSummary, Position } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
 export interface PortfolioData {
   summary: PortfolioSummary;
@@ -23,19 +24,7 @@ interface UsePortfolioOptions {
   disablePolling?: boolean;
 }
 
-const fetcher = async (url: string): Promise<PortfolioData> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Portfolio error: ${detail}`
-        : `Failed to fetch portfolio (${response.status})`
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Portfolio error', fallback: 'Failed to fetch portfolio' }) as (url: string) => Promise<PortfolioData>;
 
 /**
  * Hook to fetch and poll portfolio data.

@@ -18,16 +18,9 @@ import type {
   UpdateIdeaRequest,
   UserIdea,
 } from '@/types/ideas';
+import { apiFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async <T>(url: string): Promise<T> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(detail || `Request failed (${response.status})`);
-  }
-  return response.json();
-};
+const fetcher = apiFetcher;
 
 export function useTimeline(filters: TimelineFilters = {}) {
   const params = new URLSearchParams();

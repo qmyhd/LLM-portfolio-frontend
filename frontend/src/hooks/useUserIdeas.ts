@@ -7,20 +7,9 @@
 
 import useSWR from 'swr';
 import type { UserIdeasResponse, IdeasFilters } from '@/types/ideas';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<UserIdeasResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Ideas error: ${detail}`
-        : `Failed to fetch ideas (${response.status})`
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Ideas error', fallback: 'Failed to fetch ideas' }) as (url: string) => Promise<UserIdeasResponse>;
 
 interface UseUserIdeasOptions {
   /** Override deduping interval (ms). Default: 10000 */

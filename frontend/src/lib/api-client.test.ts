@@ -55,7 +55,9 @@ describe("requireRole", () => {
   it("403 when the cookie says guest but the backend says pending", async () => {
     authMock.mockResolvedValue({ user: { id: "u1", role: "guest" } });
     freshRoleMock.mockResolvedValue("pending");
-    expect((await thrown(requireRole("guest"))).status).toBe(403);
+    const res = await thrown(requireRole("guest"));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "This account is waiting for approval" });
   });
 
   it("403 when the fresh rank is below the minimum", async () => {

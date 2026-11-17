@@ -7,6 +7,7 @@
  */
 
 import useSWR from 'swr';
+import { createFetcher } from '@/lib/api-fetcher';
 
 interface SentimentData {
   ticker: string;
@@ -17,14 +18,7 @@ interface SentimentData {
   neutralPct: number | null;
 }
 
-const fetcher = async (url: string): Promise<SentimentData> => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Failed to fetch sentiment (${res.status})`);
-  }
-  return res.json();
-};
+const fetcher = createFetcher({ fallback: 'Failed to fetch sentiment' }) as (url: string) => Promise<SentimentData>;
 
 /**
  * Hook to fetch sentiment data.

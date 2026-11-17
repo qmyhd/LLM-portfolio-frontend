@@ -19,6 +19,7 @@ import { useOrders } from '@/hooks/useOrders';
 import { useBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { stockHref } from '@/lib/bucket';
+import { tradePctLabel } from '@/lib/trade-text';
 
 export default function OrdersPage() {
   const [filter, setFilter] = useState<string>('all');
@@ -38,6 +39,11 @@ export default function OrdersPage() {
   const filteredOrders = orders.filter(order =>
     order.symbol.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Quantities are hidden when the server sent none. With no rows yet, fall
+  // back to the role so the loading table has the right columns.
+  const showQty = orders.length > 0 ? orders.some((o) => o.quantity !== null) : !hideSizes;
+  const pctText = (v: number | null) => tradePctLabel(v) ?? '—';
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
@@ -68,7 +74,7 @@ export default function OrdersPage() {
           <p className="text-foreground-muted">Your trading history and pending orders</p>
         </div>
         
-        <div className="flex gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row">
           {/* Search */}
           <div className="relative">
             <MagnifyingGlassIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-foreground-muted" />
@@ -77,7 +83,7 @@ export default function OrdersPage() {
               placeholder="Search symbol..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="input pl-9 w-48"
+              className="input pl-9 w-full sm:w-48 min-h-[40px]"
             />
           </div>
           
@@ -96,7 +102,61 @@ export default function OrdersPage() {
       </div>
 
       {/* Orders Table */}
-      <div className="card overflow-hidden">
+      {/* Small screens: one card per order */}
+      <div className="space-y-3 sm:hidden">
+        {loading ? (
+          [...Array(4)].map((_, i) => (
+            <div key={i} className="card p-4"><div className="skeleton h-16 w-full rounded" /></div>
+          ))
+        ) : filteredOrders.length === 0 ? (
+          <div className="card px-4 py-10 text-center">
+            <ClipboardDocumentListIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
+            <p className="text-foreground-muted">{bucket ? 'No orders in this bucket' : 'No orders found'}</p>
+          </div>
+        ) : (
+          filteredOrders.map((order) => (
+            <div key={order.id} className="card p-4 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Link
+                    href={stockHref(order.symbol, bucket)}
+                    className="inline-flex items-center min-h-[40px] font-medium text-foreground hover:text-primary truncate"
+                  >
+                    {order.symbol}
+                  </Link>
+                  <span className={`text-sm font-medium ${order.side === 'buy' ? 'text-profit' : 'text-loss'}`}>
+                    {order.side.toUpperCase()}
+                  </span>
+                </div>
+                <span className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                  order.status === 'filled'
+                    ? 'bg-profit/20 text-profit'
+                    : order.status === 'pending'
+                    ? 'bg-status-warning/20 text-status-warning'
+                    : 'bg-foreground-muted/20 text-foreground-muted'
+                }`}>
+                  {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
+                </span>
+              </div>
+              <p className="text-xs text-foreground-muted">
+                {formatDate(order.createdAt)} · <span className="capitalize">{order.type.replace('_', ' ')}</span>
+              </p>
+              <p className="text-sm font-mono">
+                {formatMoney(order.price)}
+                {showQty ? (
+                  <span className="text-foreground-muted">
+                    {' '}· {order.status === 'filled' ? order.quantity : `${order.filledQuantity}/${order.quantity}`} · {formatMoney(order.totalValue)}
+                  </span>
+                ) : (
+                  <span className="text-foreground-muted"> · {pctText(order.tradePct)} of portfolio</span>
+                )}
+              </p>
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="card overflow-hidden hidden sm:block">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
@@ -105,9 +165,13 @@ export default function OrdersPage() {
                 <th scope="col" className="px-4 py-3 font-medium">Symbol</th>
                 <th scope="col" className="px-4 py-3 font-medium">Side</th>
                 <th scope="col" className="px-4 py-3 font-medium">Type</th>
-                {!hideSizes && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
+                {showQty && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
                 <th scope="col" className="px-4 py-3 font-medium text-right">Price</th>
-                {!hideSizes && <th scope="col" className="px-4 py-3 font-medium text-right">Total</th>}
+                {showQty ? (
+                  <th scope="col" className="px-4 py-3 font-medium text-right">Total</th>
+                ) : (
+                  <th scope="col" className="px-4 py-3 font-medium text-right">% of portfolio</th>
+                )}
                 <th scope="col" className="px-4 py-3 font-medium">Status</th>
               </tr>
             </thead>
@@ -116,7 +180,7 @@ export default function OrdersPage() {
                 // Loading skeleton
                 [...Array(10)].map((_, i) => (
                   <tr key={i} className="border-b border-border/50">
-                    {[...Array(8)].map((_, j) => (
+                    {[...Array(showQty ? 8 : 7)].map((_, j) => (
                       <td key={j} className="px-4 py-3">
                         <div className="skeleton h-4 w-16 rounded" />
                       </td>
@@ -125,7 +189,7 @@ export default function OrdersPage() {
                 ))
               ) : filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={hideSizes ? 6 : 8} className="px-4 py-12 text-center">
+                  <td colSpan={showQty ? 8 : 7} className="px-4 py-12 text-center">
                     <ClipboardDocumentListIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
                     {bucket ? (
                       <>
@@ -173,7 +237,7 @@ export default function OrdersPage() {
                     <td className="px-4 py-3 text-sm capitalize text-foreground-muted">
                       {order.type.replace('_', ' ')}
                     </td>
-                    {!hideSizes && (
+                    {showQty && (
                       <td className="px-4 py-3 text-right font-mono text-sm">
                         {order.status === 'filled' ? order.quantity : `${order.filledQuantity}/${order.quantity}`}
                       </td>
@@ -181,9 +245,13 @@ export default function OrdersPage() {
                     <td className="px-4 py-3 text-right font-mono text-sm">
                       {formatMoney(order.price)}
                     </td>
-                    {!hideSizes && (
+                    {showQty ? (
                       <td className="px-4 py-3 text-right font-mono text-sm font-medium">
                         {formatMoney(order.totalValue)}
+                      </td>
+                    ) : (
+                      <td className="px-4 py-3 text-right font-mono text-sm">
+                        {pctText(order.tradePct)}
                       </td>
                     )}
                     <td className="px-4 py-3">

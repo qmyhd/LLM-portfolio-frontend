@@ -8,6 +8,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { formatSignedPct } from '@/lib/format';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { BUCKET_LABELS } from '@/lib/bucket';
+import { usePrivacy } from '@/hooks/usePrivacy';
+import { apiFetcher } from '@/lib/api-fetcher';
 import type { EquityCurveResponse, ReturnSeriesResponse } from '@/types/api';
 
 type RangeOption = '1W' | '1M' | '3M' | 'YTD' | '1Y' | 'ALL';
@@ -46,11 +48,7 @@ function rangeToDays(range: RangeOption): number {
   }
 }
 
-const fetchJson = async <T,>(url: string): Promise<T> => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Curve fetch failed (${res.status})`);
-  return res.json();
-};
+const fetchJson = apiFetcher;
 
 const fmtUsd = (n: number) =>
   n.toLocaleString(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -65,7 +63,11 @@ const fmtUsd = (n: number) =>
 export function EquityCurveCard() {
   const bucket = useBucket();
   const [range, setRange] = useState<RangeOption>('3M');
-  const [mode, setMode] = useState<CurveMode>('return');
+  const { isOwner } = usePrivacy();
+  const [storedMode, setMode] = useState<CurveMode>('return');
+  // Only the owner may see the dollar curve; a stored 'value' is ignored for
+  // anyone else, so the owner-only endpoint is never requested.
+  const mode: CurveMode = isOwner ? storedMode : 'return';
   const chartContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -267,7 +269,8 @@ export function EquityCurveCard() {
         </div>
 
         <div className="flex flex-col items-end gap-1.5">
-          {/* Mode toggle */}
+          {/* Mode toggle (owner only) */}
+          {isOwner && (
           <div className="flex rounded-md border border-border overflow-hidden">
             {(['return', 'value'] as CurveMode[]).map((m) => (
               <button
@@ -284,6 +287,7 @@ export function EquityCurveCard() {
               </button>
             ))}
           </div>
+          )}
 
           {/* Time-range tabs */}
           <div className="flex gap-1">

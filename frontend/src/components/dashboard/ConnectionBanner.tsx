@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { usePortfolio } from '@/hooks';
+import { usePrivacy } from '@/hooks/usePrivacy';
 
 export function ConnectionBanner() {
   const { data } = usePortfolio();
+  const { isOwner } = usePrivacy();
   const status = data?.summary?.connectionStatus;
 
   if (!status || status === 'connected') return null;
@@ -29,12 +31,14 @@ export function ConnectionBanner() {
         Brokerage connection {status === 'disconnected' ? 'lost' : status}.
         Data may be stale.
       </span>
-      <Link
-        href="/settings"
-        className="font-medium underline underline-offset-2 hover:opacity-80 flex-shrink-0"
-      >
-        Reconnect
-      </Link>
+      {isOwner && (
+        <Link
+          href="/settings"
+          className="font-medium underline underline-offset-2 hover:opacity-80 flex-shrink-0 inline-flex items-center min-h-[40px]"
+        >
+          Reconnect
+        </Link>
+      )}
     </div>
   );
 }
