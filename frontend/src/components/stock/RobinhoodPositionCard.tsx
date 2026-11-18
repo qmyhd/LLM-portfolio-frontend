@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import useSWR from 'swr';
 import { BanknotesIcon } from '@heroicons/react/24/outline';
 import type { Position, StockProfileCurrent } from '@/types/api';
 import { signTextClass } from '@/lib/holdings-view';
 import { positionCardModel } from '@/lib/stock-view';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
+import { apiFetcher } from '@/lib/api-fetcher';
 import { usePrivacy } from '@/hooks/usePrivacy';
 
 interface RobinhoodPositionCardProps {
@@ -26,8 +27,6 @@ const profileFetcher = (url: string) =>
   });
 
 export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
-  const [rows, setRows] = useState<PortfolioRows | null>(null);
-  const [loading, setLoading] = useState(true);
   const bucket = useBucket();
   const { hideSizes, isOwner } = usePrivacy();
   const positionLabel = isOwner ? 'Your Position' : 'Position';
@@ -37,32 +36,16 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
     { revalidateOnFocus: false, dedupingInterval: 30000 },
   );
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    const fetchData = async () => {
-      try {
-        const res = await fetch(withBucket('/api/portfolio', bucket));
-        if (cancelled) return;
-        if (!res.ok) { setRows(null); return; }
-        const data = await res.json();
-        if (cancelled) return;
-        const positions: Position[] = (data.positions || []).filter(
-          (p: Position) => p.symbol === ticker,
-        );
-        if (positions.length === 0) { setRows(null); return; }
-        setRows({ positions, totalEquity: data.summary?.totalEquity ?? null });
-      } catch {
-        if (!cancelled) setRows(null);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    fetchData();
-    return () => {
-      cancelled = true;
-    };
-  }, [ticker, bucket]);
+  // Shared fetcher: a revoked viewer is redirected by SWRProvider's onError.
+  const { data: portfolio, isLoading: loading } = useSWR<{
+    positions?: Position[];
+    summary?: { totalEquity?: number | null };
+  }>(withBucket('/api/portfolio', bucket), apiFetcher);
+  const rows = useMemo<PortfolioRows | null>(() => {
+    const positions = (portfolio?.positions ?? []).filter((p) => p.symbol === ticker);
+    if (positions.length === 0) return null;
+    return { positions, totalEquity: portfolio?.summary?.totalEquity ?? null };
+  }, [portfolio, ticker]);
 
   if (loading) {
     return (

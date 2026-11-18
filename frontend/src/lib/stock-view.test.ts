@@ -393,3 +393,27 @@ describe("arrowFor and flat P/L", () => {
     expect(g.heroArrow).toBe("");
   });
 });
+
+describe("positionCardModel, null cost or shares never print as zero", () => {
+  it("a null average cost falls back to the percentage-only card", () => {
+    const m = positionCardModel({
+      positions: [pos({ averageBuyPrice: null as unknown as number })],
+      totalEquity: 10000,
+      profile: heldProfile,
+      profileState: "ready",
+    });
+    expect(m.sharesText).toBeNull();
+    for (const t of allText(m)) expect(t).not.toMatch(/\$0\.00/);
+  });
+
+  it("an owner row with zero shares shows a dash, not $0.00 or 0 shares", () => {
+    const m = positionCardModel({
+      positions: [pos({ quantity: 0, equity: 0 })],
+      totalEquity: 10000,
+      profile: heldProfile,
+      profileState: "ready",
+    });
+    expect(m.avgCostText).toBe("—");
+    expect(m.sharesText).toBe("—");
+  });
+});

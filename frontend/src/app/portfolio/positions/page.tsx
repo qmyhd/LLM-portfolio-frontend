@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import useSWR from 'swr';
 import Link from 'next/link';
 import {
   ArrowUpIcon,
@@ -21,7 +22,8 @@ import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
 import { AssetBadge } from '@/components/ui/AssetBadge';
-import type { Position as ApiPosition } from '@/types/api';
+import type { Position as ApiPosition, PortfolioSummary } from '@/types/api';
+import { apiFetcher } from '@/lib/api-fetcher';
 import type { SyncResponse } from '@/types/ideas';
 import { toUiPosition, type UiPosition } from '@/lib/mappers';
 import {
@@ -30,11 +32,17 @@ import {
   resolveSort,
   signTextClass,
   sortRows,
+  sortSelectOptions,
   totalMarketValue,
   uiPositionToRow,
   type SortKey,
 } from '@/lib/holdings-view';
 import { usePrivacy } from '@/hooks/usePrivacy';
+
+interface PortfolioResponse {
+  positions?: ApiPosition[];
+  summary?: Partial<PortfolioSummary> & { assetBreakdownPct?: Record<string, number> | null };
+}
 
 type SyncStatus = 'idle' | 'syncing' | 'success' | 'partial' | 'error';
 
@@ -45,42 +53,26 @@ interface SyncFeedback {
 }
 
 export default function PositionsPage() {
-  const [positions, setPositions] = useState<UiPosition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<SyncFeedback>({ status: 'idle', message: '' });
-  const [assetBreakdownPct, setAssetBreakdownPct] = useState<Record<string, number> | null>(null);
   const [sortBy, setSortBy] = useState<SortKey>('equity');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const bucket = useBucket();
   const { hideSizes, isOwner } = usePrivacy();
 
-  const fetchPositions = useCallback(async () => {
-    try {
-      setFetchError(null);
-      const res = await fetch(withBucket('/api/portfolio', bucket));
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error || errBody?.detail || `Server error (${res.status})`);
-      }
-      const data = await res.json();
-      const apiPositions: ApiPosition[] = data.positions || [];
-      setPositions(apiPositions.map(toUiPosition));
-      setAssetBreakdownPct(data.summary?.assetBreakdownPct ?? null);
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed to fetch positions';
-      setFetchError(msg);
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to fetch positions:', error);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [bucket]);
-
-  useEffect(() => {
-    fetchPositions();
-  }, [fetchPositions]);
+  // SWR with the shared fetcher: a revoked or signed-out viewer is sent to
+  // /pending or /login by SWRProvider's onError (guarded against loops).
+  const { data, error, isLoading, mutate } = useSWR<PortfolioResponse>(
+    withBucket('/api/portfolio', bucket),
+    apiFetcher,
+  );
+  const positions = useMemo<UiPosition[]>(
+    () => (data?.positions ?? []).map(toUiPosition),
+    [data],
+  );
+  const assetBreakdownPct = data?.summary?.assetBreakdownPct ?? null;
+  const loading = isLoading;
+  const fetchError = error ? (error instanceof Error ? error.message : 'Failed to fetch positions') : null;
+  const fetchPositions = useCallback(() => mutate(), [mutate]);
 
   const syncBrokerage = async () => {
     setSyncFeedback({ status: 'syncing', message: 'Syncing with brokerage...' });
@@ -169,12 +161,7 @@ export default function PositionsPage() {
     '', sm, ...(showQty ? [''] : []), sm, sm, sm, sm, sm, sm,
   ];
 
-  const sortOptions: { key: SortKey; label: string }[] = [
-    { key: weightKey, label: 'Weight' },
-    { key: 'openPnlPercent', label: 'Return' },
-    { key: 'dayChange', label: 'Today' },
-    { key: 'symbol', label: 'Ticker' },
-  ];
+  const sortOptions = sortSelectOptions(weightKey, effectiveSort.key);
 
   const toggleSort = (column: SortKey) => {
     if (effectiveSort.key === column) {
@@ -269,7 +256,7 @@ export default function PositionsPage() {
             <p className="text-sm font-medium text-loss">{fetchError}</p>
           </div>
           <button
-            onClick={() => { setFetchError(null); setLoading(true); fetchPositions(); }}
+            onClick={() => { void fetchPositions(); }}
             className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80"
           >
             <ArrowPathIcon className="w-3 h-3" />
@@ -409,10 +396,10 @@ export default function PositionsPage() {
                             {pos.weightText} <span className="text-xs font-normal text-foreground-muted">of portfolio</span>
                           </span>
                           <span className={signTextClass(pos.plSign)}>
-                            {pos.plText} <span className="text-xs text-foreground-muted">return</span>
+                            {pos.plShortText} <span className="text-xs text-foreground-muted">return</span>
                           </span>
                           <span className={signTextClass(pos.daySign)}>
-                            {pos.dayText} <span className="text-xs text-foreground-muted">today</span>
+                            {pos.dayShortText} <span className="text-xs text-foreground-muted">today</span>
                           </span>
                         </Link>
                       )}

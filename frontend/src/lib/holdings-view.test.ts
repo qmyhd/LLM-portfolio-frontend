@@ -5,6 +5,10 @@ import {
   assetTypeLabel,
   breakdownBars,
   cryptoHeader,
+  guestWeightText,
+  shortPercentText,
+  sortLabel,
+  sortSelectOptions,
   isColumnHidden,
   resolveSort,
   signBgClass,
@@ -431,5 +435,42 @@ describe("sortRows, null avg cost and day change", () => {
   it.each(["asc", "desc"])("nulls go last (%s)", (dir) => {
     expect(sortRows(rows, "averageBuyPrice", dir).map((r) => r.symbol).pop()).toBe("B");
     expect(sortRows(rows, "dayChange", dir).map((r) => r.symbol).pop()).toBe("B");
+  });
+});
+
+describe("tiny negative weights", () => {
+  it("uses the absolute value: no -0.0%", () => {
+    expect(guestWeightText(-0.03)).toBe("-<0.1%");
+    expect(guestWeightText(0.03)).toBe("<0.1%");
+    expect(guestWeightText(-0.05)).toBe("-0.1%");
+    expect(guestWeightText(0)).toBe("0.0%");
+    expect(toHoldingRow(guest({ portfolioDiversity: -0.02 })).weightText).toBe("-<0.1%");
+  });
+});
+
+describe("sort select labels", () => {
+  it("labels the real key, never Weight for a desktop-only key", () => {
+    expect(sortLabel("currentPrice")).toBe("Price");
+    expect(sortLabel("quantity")).toBe("Qty");
+    expect(sortLabel("averageBuyPrice")).toBe("Avg Cost");
+    const opts = sortSelectOptions("weight", "currentPrice");
+    expect(opts.find((o) => o.key === "currentPrice")?.label).toBe("Price");
+    expect(opts.filter((o) => o.label === "Weight")).toHaveLength(1);
+  });
+
+  it("adds nothing when the active key is already offered", () => {
+    expect(sortSelectOptions("equity", "dayChange").map((o) => o.key)).toEqual([
+      "equity", "openPnlPercent", "dayChange", "symbol",
+    ]);
+  });
+});
+
+describe("stacked-line returns", () => {
+  it("print one decimal, like the weight beside them", () => {
+    const row = toHoldingRow(pos({ openPnlPercent: 12.345, dayChangePercent: -1.234 }));
+    expect(row.plShortText).toBe("+12.3%");
+    expect(row.dayShortText).toBe("-1.2%");
+    expect(row.plText).toBe("+12.35%");
+    expect(shortPercentText(null)).toBe("—");
   });
 });

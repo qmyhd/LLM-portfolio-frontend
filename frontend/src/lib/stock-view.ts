@@ -83,7 +83,9 @@ const EMPTY: PositionCardModel = {
 
 /** True when every row carries the dollar and share fields the owner's math needs. */
 function hasMoney(positions: Position[]): boolean {
-  return positions.every((p) => !isHidden(p.quantity) && !isHidden(p.equity));
+  return positions.every(
+    (p) => !isHidden(p.quantity) && !isHidden(p.equity) && !isHidden(p.averageBuyPrice),
+  );
 }
 
 function ownerModel(
@@ -94,7 +96,7 @@ function ownerModel(
   const totalShares = positions.reduce((s, p) => s + (p.quantity as number), 0);
   const totalValue = positions.reduce((s, p) => s + (p.equity as number), 0);
   const totalCost = positions.reduce((s, p) => s + (p.quantity as number) * p.averageBuyPrice, 0);
-  const weightedAvgCost = totalShares > 0 ? totalCost / totalShares : 0;
+  const weightedAvgCost = totalShares > 0 ? totalCost / totalShares : null;
   const unrealizedPL = totalValue - totalCost;
   const unrealizedPLPct = totalCost > 0 ? (unrealizedPL / totalCost) * 100 : 0;
 
@@ -115,7 +117,7 @@ function ownerModel(
     heroArrow: arrowFor(signOf(unrealizedPL)),
     heroText: formatPercent(unrealizedPLPct, 2, { showSign: true }),
     heroSign: signOf(unrealizedPL),
-    sharesText: hideSizes ? null : formatQuantity(totalShares),
+    sharesText: hideSizes ? null : totalShares > 0 ? formatQuantity(totalShares) : '—',
     todayText: dayPct != null ? formatPercent(dayPct, 2, { showSign: true }) : '—',
     todaySign: signOf(dayPct),
     avgCostText: formatMoney(weightedAvgCost),

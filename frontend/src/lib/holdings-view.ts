@@ -38,8 +38,15 @@ export function signBgClass(sign: Sign): string {
  * "0.0%" but is above zero reads "<0.1%" instead.
  */
 export function guestWeightText(pct: number | null | undefined): string {
-  if (!isHidden(pct) && Number.isFinite(pct) && pct > 0 && pct < 0.05) return '<0.1%';
+  if (!isHidden(pct) && Number.isFinite(pct) && pct !== 0 && Math.abs(pct) < 0.05) {
+    return pct > 0 ? '<0.1%' : '-<0.1%';
+  }
   return formatPercent(pct, 1);
+}
+
+/** Returns on the stacked small-screen line: one decimal, like the weight beside them. */
+export function shortPercentText(pct: number | null | undefined): string {
+  return formatPercent(pct, 1, { showSign: true });
 }
 
 /** A finite number, or null when hidden, missing or not finite. */
@@ -70,6 +77,9 @@ export interface HoldingRow {
   weightText: string;
   plText: string;
   dayText: string;
+  /** One-decimal versions for the stacked small-screen line. */
+  plShortText: string;
+  dayShortText: string;
   avgCostText: string;
   priceText: string;
   /** null when the share count is hidden: render nothing. */
@@ -98,6 +108,8 @@ export function toHoldingRow(p: Position): HoldingRow {
     weightText: isHidden(p.equity) ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: formatPercent(dayPct, 2, { showSign: true }),
+    plShortText: shortPercentText(plPct),
+    dayShortText: shortPercentText(dayPct),
     avgCostText: formatMoney(num(p.averageBuyPrice)),
     priceText: formatMoney(num(p.currentPrice)),
     quantityText: quantity === null ? null : formatQuantity(quantity),
@@ -159,6 +171,8 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
     weightText: mv === null ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: dayIsDash ? '—' : formatPercent(dayPct, 2, { showSign: true }),
+    plShortText: shortPercentText(plPct),
+    dayShortText: dayIsDash ? '—' : shortPercentText(dayPct),
     avgCostText: formatMoney(num(p.averageCost)),
     priceText: formatMoney(num(p.currentPrice)),
     quantityText: quantity === null ? null : formatQuantity(quantity),
@@ -179,6 +193,36 @@ export type SortKey =
   | 'averageBuyPrice'
   | 'openPnlPercent'
   | 'dayChange';
+
+/** Visible name of each sort key, for the small-screen sort select. */
+const SORT_LABELS: Record<SortKey, string> = {
+  symbol: 'Ticker',
+  equity: 'Weight',
+  weight: 'Weight',
+  currentPrice: 'Price',
+  quantity: 'Qty',
+  averageBuyPrice: 'Avg Cost',
+  openPnlPercent: 'Return',
+  dayChange: 'Today',
+};
+
+export function sortLabel(key: SortKey): string {
+  return SORT_LABELS[key];
+}
+
+/**
+ * Options for the small-screen sort select. The active key is always among
+ * them, with its own label, so the select never shows "Weight" for a sort
+ * that is really by price or cost.
+ */
+export function sortSelectOptions(
+  weightKey: SortKey,
+  activeKey: SortKey,
+): { key: SortKey; label: string }[] {
+  const keys: SortKey[] = [weightKey, 'openPnlPercent', 'dayChange', 'symbol'];
+  if (!keys.includes(activeKey)) keys.push(activeKey);
+  return keys.map((key) => ({ key, label: sortLabel(key) }));
+}
 
 const SORT_KEYS: readonly SortKey[] = [
   'symbol', 'equity', 'weight', 'currentPrice', 'quantity', 'averageBuyPrice', 'openPnlPercent', 'dayChange',
