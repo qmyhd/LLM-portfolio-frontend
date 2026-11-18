@@ -142,6 +142,10 @@ export function SWRProvider({ children }: { children: ReactNode }) {
       if (roleDemotesCache(fresh?.user?.role)) {
         revokedFor.current = uid;
         dropCaches.current();
+        // keepPreviousData would leave the owner's numbers on screen until every
+        // hook refetches. Reload: the cookie now says non-owner, so the next load
+        // neither restores the cache nor runs this check again (no loop).
+        window.location.reload();
       }
     } catch {
       /* offline or the refresh failed: the server still gates the data */
