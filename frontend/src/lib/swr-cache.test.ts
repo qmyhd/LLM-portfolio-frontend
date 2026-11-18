@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pendingGuardBlocks, serializePendingGuard, shouldClearPendingGuard, performAuthRedirect, authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
+import { cacheWriteAllowed, isCacheRemovalEvent, isOwnerRequiredFailure, roleDemotesCache, pendingGuardBlocks, serializePendingGuard, shouldClearPendingGuard, performAuthRedirect, authFailureTarget, cacheStorageKey, cacheKeysToDelete, canPersist, isCacheStorageKey, shouldPersistKey, staleKeys } from "@/lib/swr-cache";
 import type { AuthRedirectDeps } from "@/lib/swr-cache";
 
 describe("cacheStorageKey", () => {
@@ -220,5 +220,53 @@ describe("pending redirect guard", () => {
   });
   it("allows a fresh redirect after the entry is cleared", () => {
     expect(pendingGuardBlocks(null, "u1", 1_000_000 + 1_000)).toBe(false);
+  });
+});
+
+describe("isOwnerRequiredFailure", () => {
+  it("matches the 403 owner-role text", () => {
+    expect(isOwnerRequiredFailure({ message: "This action requires the owner role", status: 403 })).toBe(true);
+    expect(isOwnerRequiredFailure({ message: "Portfolio error: This action requires the owner role" })).toBe(true);
+  });
+  it("ignores other errors and statuses", () => {
+    expect(isOwnerRequiredFailure({ message: "This action requires the owner role", status: 500 })).toBe(false);
+    expect(isOwnerRequiredFailure({ message: "This account is waiting for approval", status: 403 })).toBe(false);
+    expect(isOwnerRequiredFailure(null)).toBe(false);
+    expect(isOwnerRequiredFailure("x")).toBe(false);
+  });
+});
+
+describe("roleDemotesCache", () => {
+  it("drops the cache for any refreshed role that is not owner", () => {
+    for (const r of ["guest", "family", "pending", "viewer"]) expect(roleDemotesCache(r)).toBe(true);
+  });
+  it("keeps it for owner and for an unknown result", () => {
+    expect(roleDemotesCache("owner")).toBe(false);
+    expect(roleDemotesCache(undefined)).toBe(false);
+    expect(roleDemotesCache(null)).toBe(false);
+  });
+});
+
+describe("cacheWriteAllowed", () => {
+  it("allows only an owner with an id who is not revoked", () => {
+    expect(cacheWriteAllowed("owner", "u1", null)).toBe(true);
+    expect(cacheWriteAllowed("guest", "u1", null)).toBe(false);
+    expect(cacheWriteAllowed("owner", null, null)).toBe(false);
+  });
+  it("a revocation blocks that user only", () => {
+    expect(cacheWriteAllowed("owner", "u1", "u1")).toBe(false);
+    expect(cacheWriteAllowed("owner", "u2", "u1")).toBe(true);
+  });
+});
+
+describe("isCacheRemovalEvent", () => {
+  const key = "app-swr-cache-v3:u1";
+  it("sees the key deleted or storage cleared", () => {
+    expect(isCacheRemovalEvent({ key, newValue: null }, key)).toBe(true);
+    expect(isCacheRemovalEvent({ key: null, newValue: null }, key)).toBe(true);
+  });
+  it("ignores a rewrite of the key and other keys", () => {
+    expect(isCacheRemovalEvent({ key, newValue: "[]" }, key)).toBe(false);
+    expect(isCacheRemovalEvent({ key: "theme", newValue: null }, key)).toBe(false);
   });
 });

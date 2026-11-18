@@ -222,10 +222,10 @@ function sortValue(row: HoldingRow, key: SortKey): number | string | null {
     case 'weight': return row.weightPct;
     case 'currentPrice': return row.price;
     case 'quantity': return row.quantity;
-    case 'averageBuyPrice': return row.avgCost ?? 0;
+    case 'averageBuyPrice': return row.avgCost;
     case 'openPnlPercent': return row.plPct;
     // The Today column shows the percentage, so sort by the same metric.
-    case 'dayChange': return row.dayPct ?? 0;
+    case 'dayChange': return row.dayPct;
   }
 }
 

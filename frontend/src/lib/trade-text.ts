@@ -55,7 +55,7 @@ export function tradeLine(trade: EnrichedTrade): string {
   const verb = type === "BUY" ? "Bought" : type === "SELL" ? "Sold" : type;
 
   if (isHidden(trade.units) && (type === "BUY" || type === "SELL")) {
-    const head = [verb, trade.symbol, price].filter(Boolean).join(" ");
+    const head = [verb, price].filter(Boolean).join(" ");
     const pct = tradePctLabel(trade.tradePct);
     return pct ? `${head} · ${pct} of portfolio` : head;
   }
@@ -67,6 +67,21 @@ export function tradeLine(trade: EnrichedTrade): string {
   }
   if (price) parts.push(price);
   return parts.join(" ");
+}
+
+/**
+ * Quantity cell for an order row: the filled size for a filled order, or
+ * "filled/total" for an open one. A hidden (null) value reads "—", never
+ * "null/null".
+ */
+export function orderQtyText(order: {
+  status: string;
+  quantity: number | null;
+  filledQuantity: number | null;
+}): string {
+  if (order.status === "filled") return order.quantity === null ? "—" : String(order.quantity);
+  if (order.quantity === null || order.filledQuantity === null) return "—";
+  return `${order.filledQuantity}/${order.quantity}`;
 }
 
 /** Colour of a trade. Only a SELL has one, from its realized percent. */

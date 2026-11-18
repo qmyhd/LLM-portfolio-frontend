@@ -82,6 +82,58 @@ export function authFailureTarget(error: unknown): "/pending" | "/login" | null 
   return null;
 }
 
+const OWNER_REQUIRED_TEXT = "This action requires the owner role";
+
+/**
+ * True for the 403 an owner-only route gives a caller who is not (or no
+ * longer) the owner. For a cookie that still says "owner" it means the role
+ * was demoted since the cookie was written, so the role should be re-read.
+ */
+export function isOwnerRequiredFailure(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { message, status } = error as { message?: unknown; status?: unknown };
+  return (
+    typeof message === "string" &&
+    message.includes(OWNER_REQUIRED_TEXT) &&
+    (status === undefined || status === 403)
+  );
+}
+
+/**
+ * True when a freshly read role means the persisted owner cache must go.
+ * Unknown (no role came back, e.g. a failed refresh) keeps it: the server
+ * still gates every response, and the next check can try again.
+ */
+export function roleDemotesCache(refreshedRole: string | null | undefined): boolean {
+  return typeof refreshedRole === "string" && refreshedRole !== "owner";
+}
+
+/**
+ * Whether the saver may write the cache now. `revokedFor` is the user id a
+ * demotion or another tab's sign-out was seen for; it blocks that user only.
+ */
+export function cacheWriteAllowed(
+  role: string | null | undefined,
+  userId: string | null | undefined,
+  revokedFor: string | null | undefined
+): boolean {
+  if (!canPersist(role, userId)) return false;
+  return !revokedFor || revokedFor !== userId;
+}
+
+/**
+ * True when a `storage` event (fired in the other tabs) shows this user's
+ * cache was removed: the key itself deleted, or localStorage cleared. That
+ * happens on sign-out, on another user's sign-in, and on a demotion.
+ */
+export function isCacheRemovalEvent(
+  e: { key: string | null; newValue: string | null },
+  storageKey: string
+): boolean {
+  if (e.key === null) return true;
+  return e.key === storageKey && e.newValue === null;
+}
+
 /** True for any localStorage key this cache has ever used (all users, old keys). */
 export function isCacheStorageKey(key: string): boolean {
   return key.startsWith(`${BASE_KEY}:`) || staleKeys([key]).length > 0;

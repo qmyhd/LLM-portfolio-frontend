@@ -62,6 +62,11 @@ export interface PositionCardModel {
   accounts: { name: string; sharesText: string }[];
 }
 
+/** Arrow for a sign: flat (zero, hidden or unknown) has none, matching its muted colour. */
+export function arrowFor(sign: 'up' | 'down' | 'flat'): '▲' | '▼' | '' {
+  return sign === 'up' ? '▲' : sign === 'down' ? '▼' : '';
+}
+
 const EMPTY: PositionCardModel = {
   kind: 'none',
   heroArrow: '',
@@ -107,7 +112,7 @@ function ownerModel(
 
   return {
     kind: 'position',
-    heroArrow: unrealizedPL >= 0 ? '▲' : '▼',
+    heroArrow: arrowFor(signOf(unrealizedPL)),
     heroText: formatPercent(unrealizedPLPct, 2, { showSign: true }),
     heroSign: signOf(unrealizedPL),
     sharesText: hideSizes ? null : formatQuantity(totalShares),
@@ -140,7 +145,7 @@ function hiddenModel(positions: Position[], profile: CardProfile | null | undefi
 
   return {
     kind: 'position',
-    heroArrow: retPct === null ? '' : retPct >= 0 ? '▲' : '▼',
+    heroArrow: arrowFor(signOf(retPct)),
     heroText: formatPercent(retPct, 2, { showSign: true }),
     heroSign: signOf(retPct),
     sharesText: null,

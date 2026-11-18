@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Position, StockProfileCurrent } from "@/types/api";
 import {
   analysisState,
+  arrowFor,
   riskState,
   dataSources,
   markerLabel,
@@ -374,5 +375,21 @@ describe("riskState", () => {
   it("is ready for a report, with or without the available flag", () => {
     expect(riskState({ ...report, available: true })).toBe("ready");
     expect(riskState(report)).toBe("ready");
+  });
+});
+
+describe("arrowFor and flat P/L", () => {
+  it("up, down and flat", () => {
+    expect(arrowFor("up")).toBe("▲");
+    expect(arrowFor("down")).toBe("▼");
+    expect(arrowFor("flat")).toBe("");
+  });
+  it("zero total return has no arrow and a flat sign (owner and guest)", () => {
+    const owner = positionCardModel({ positions: [pos({ equity: 1000, quantity: 10, averageBuyPrice: 100 })], totalEquity: 5000, profile: null });
+    expect(owner.heroSign).toBe("flat");
+    expect(owner.heroArrow).toBe("");
+    const g = positionCardModel({ positions: [hiddenPos()], totalEquity: null, profile: { ...heldProfile, unrealizedPnlPct: 0 } });
+    expect(g.heroSign).toBe("flat");
+    expect(g.heroArrow).toBe("");
   });
 });

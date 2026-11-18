@@ -421,3 +421,15 @@ describe("saved weight key maps to the viewer's own column", () => {
     expect(resolveSort(hiddenRows, "weight", "asc")).toEqual({ key: "weight", dir: "asc" });
   });
 });
+
+describe("sortRows, null avg cost and day change", () => {
+  const rows = [
+    toHoldingRow(pos({ symbol: "A", averageBuyPrice: 50, dayChangePercent: 2 })),
+    toHoldingRow(pos({ symbol: "B", averageBuyPrice: null as unknown as number, dayChangePercent: null })),
+    toHoldingRow(pos({ symbol: "C", averageBuyPrice: 10, dayChangePercent: -1 })),
+  ];
+  it.each(["asc", "desc"])("nulls go last (%s)", (dir) => {
+    expect(sortRows(rows, "averageBuyPrice", dir).map((r) => r.symbol).pop()).toBe("B");
+    expect(sortRows(rows, "dayChange", dir).map((r) => r.symbol).pop()).toBe("B");
+  });
+});

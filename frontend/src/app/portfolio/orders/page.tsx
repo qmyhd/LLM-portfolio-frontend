@@ -19,7 +19,7 @@ import { useOrders } from '@/hooks/useOrders';
 import { useBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { stockHref } from '@/lib/bucket';
-import { tradePctLabel } from '@/lib/trade-text';
+import { tradePctLabel, orderQtyText } from '@/lib/trade-text';
 
 export default function OrdersPage() {
   const [filter, setFilter] = useState<string>('all');
@@ -145,7 +145,7 @@ export default function OrdersPage() {
                 {formatMoney(order.price)}
                 {showQty ? (
                   <span className="text-foreground-muted">
-                    {' '}· {order.status === 'filled' ? order.quantity : `${order.filledQuantity}/${order.quantity}`} · {formatMoney(order.totalValue)}
+                    {' '}· {orderQtyText(order)} · {formatMoney(order.totalValue)}
                   </span>
                 ) : (
                   <span className="text-foreground-muted">
@@ -241,7 +241,7 @@ export default function OrdersPage() {
                     </td>
                     {showQty && (
                       <td className="px-4 py-3 text-right font-mono text-sm">
-                        {order.status === 'filled' ? order.quantity : `${order.filledQuantity}/${order.quantity}`}
+                        {orderQtyText(order)}
                       </td>
                     )}
                     <td className="px-4 py-3 text-right font-mono text-sm">

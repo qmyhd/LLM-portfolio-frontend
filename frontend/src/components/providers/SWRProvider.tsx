@@ -23,7 +23,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { SWRConfig } from 'swr';
+import { SWRConfig, useSWRConfig } from 'swr';
 import type { Cache } from 'swr';
 import { signOut, useSession } from 'next-auth/react';
 import {
@@ -33,6 +33,10 @@ import {
   canPersist,
   isCacheStorageKey,
   ACCESS_CHANGED_TEXT,
+  cacheWriteAllowed,
+  isCacheRemovalEvent,
+  isOwnerRequiredFailure,
+  roleDemotesCache,
   PENDING_GUARD_KEY,
   pendingGuardBlocks,
   performAuthRedirect,
@@ -71,6 +75,19 @@ function removeAllStoredCaches() {
   removeKeys((all) => all.filter(isCacheStorageKey));
 }
 
+type ScopedMutate = (
+  key: (k: unknown) => boolean,
+  data?: unknown,
+  opts?: { revalidate?: boolean }
+) => Promise<unknown>;
+
+/** Hands the provider the scoped `mutate` (the one bound to this cache). */
+function MutateBridge({ onReady }: { onReady: (m: ScopedMutate) => void }) {
+  const { mutate } = useSWRConfig();
+  onReady(mutate as unknown as ScopedMutate);
+  return null;
+}
+
 export function SWRProvider({ children }: { children: ReactNode }) {
   const { data: session, status, update } = useSession();
   const userId = session?.user?.id ?? null;
@@ -81,6 +98,16 @@ export function SWRProvider({ children }: { children: ReactNode }) {
   const mapRef = useRef<Map<string, unknown>>(new Map());
   const loadedFor = useRef<string | null>(null);
   const redirected = useRef(false);
+  const mutateRef = useRef<ScopedMutate | null>(null);
+  // User id for whom the owner role was found gone (or whose cache another
+  // tab removed): the saver writes nothing for that user.
+  const revokedFor = useRef<string | null>(null);
+  const roleCheckedOnLoad = useRef(false);
+  const roleCheckedOn403 = useRef(false);
+  const updateRef = useRef(update);
+  updateRef.current = update;
+  const roleRef = useRef(role);
+  roleRef.current = role;
   const [accessChanged, setAccessChanged] = useState(false);
 
   // Drop the /pending guard once /pending has loaded, and when the signed-in
@@ -96,6 +123,31 @@ export function SWRProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, status]);
 
+  // Empty everything: on-screen data, memory and every stored cache. SWR
+  // matches keys from the cache itself, so the revalidating mutate runs
+  // before the map is cleared (clear() alone tells no subscriber).
+  const dropCaches = useRef(() => {});
+  dropCaches.current = () => {
+    void mutateRef.current?.(() => true, undefined, { revalidate: true })?.catch(() => {});
+    mapRef.current.clear();
+    removeAllStoredCaches();
+    loadedFor.current = null;
+  };
+
+  // The cookie role is only refreshed by update({}). Re-read it; if the owner
+  // was demoted, drop the persisted cache and stop writing it.
+  const verifyOwnerRole = useRef(async (uid: string | null) => {
+    try {
+      const fresh = (await updateRef.current({})) as { user?: { role?: string } } | null;
+      if (roleDemotesCache(fresh?.user?.role)) {
+        revokedFor.current = uid;
+        dropCaches.current();
+      }
+    } catch {
+      /* offline or the refresh failed: the server still gates the data */
+    }
+  });
+
   useEffect(() => {
     if (status === 'loading') return;
     const map = mapRef.current;
@@ -106,11 +158,10 @@ export function SWRProvider({ children }: { children: ReactNode }) {
 
     // Signed out, a non-owner, or a different user than the cache belongs to.
     if (!canPersist(role, userId) || (loadedFor.current && loadedFor.current !== userId)) {
-      map.clear();
-      removeAllStoredCaches();
-      loadedFor.current = null;
+      dropCaches.current();
     }
     if (!canPersist(role, userId)) return;
+    if (!cacheWriteAllowed(role, userId, revokedFor.current)) return;
 
     const storageKey = cacheStorageKey(userId);
     if (!storageKey) return;
@@ -128,8 +179,24 @@ export function SWRProvider({ children }: { children: ReactNode }) {
       loadedFor.current = userId;
     }
 
-    // Persist on unload so the next load renders instantly.
+    // Once per page load, after the cache is in memory and first paint is
+    // done, check the owner role is still the owner role.
+    if (!roleCheckedOnLoad.current) {
+      roleCheckedOnLoad.current = true;
+      const uid = userId;
+      setTimeout(() => void verifyOwnerRole.current(uid), 0);
+    }
+
+    // Another tab removed this cache (sign-out, another user, demotion).
+    const onStorage = (e: StorageEvent) => {
+      if (isCacheRemovalEvent(e, storageKey)) revokedFor.current = userId;
+    };
+    window.addEventListener('storage', onStorage);
+
+    // Persist on unload so the next load renders instantly. A tab that is no
+    // longer the owner's must not write it back.
     const persist = () => {
+      if (!cacheWriteAllowed(roleRef.current, userId, revokedFor.current)) return;
       try {
         const entries = Array.from(map.entries()).filter(([k]) => shouldPersistKey(k));
         window.localStorage.setItem(storageKey, JSON.stringify(entries));
@@ -138,7 +205,10 @@ export function SWRProvider({ children }: { children: ReactNode }) {
       }
     };
     window.addEventListener('beforeunload', persist);
-    return () => window.removeEventListener('beforeunload', persist);
+    return () => {
+      window.removeEventListener('beforeunload', persist);
+      window.removeEventListener('storage', onStorage);
+    };
   }, [userId, role, status]);
 
   return (
@@ -147,6 +217,16 @@ export function SWRProvider({ children }: { children: ReactNode }) {
         keepPreviousData: true,
         provider: () => mapRef.current as unknown as Cache,
         onError: (error) => {
+          // A 403 "requires the owner role" while the cookie says owner: the
+          // role was demoted. Re-check once per page (cannot loop).
+          if (
+            isOwnerRequiredFailure(error) &&
+            roleRef.current === 'owner' &&
+            !roleCheckedOn403.current
+          ) {
+            roleCheckedOn403.current = true;
+            void verifyOwnerRole.current(userId);
+          }
           const target = authFailureTarget(error);
           if (!target || redirected.current) return;
           if (window.location.pathname === target) return;
@@ -164,11 +244,16 @@ export function SWRProvider({ children }: { children: ReactNode }) {
             },
             now: () => Date.now(),
           }).then((navigated) => {
-            if (!navigated && target === '/pending') setAccessChanged(true);
+            if (!navigated) {
+              // The guard blocked the redirect: let a later 401 still fire.
+              redirected.current = false;
+              if (target === '/pending') setAccessChanged(true);
+            }
           });
         },
       }}
     >
+      <MutateBridge onReady={(m) => { mutateRef.current = m; }} />
       {accessChanged && (
         <div
           role="alert"

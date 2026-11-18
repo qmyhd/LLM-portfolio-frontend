@@ -29,7 +29,8 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
   const [rows, setRows] = useState<PortfolioRows | null>(null);
   const [loading, setLoading] = useState(true);
   const bucket = useBucket();
-  const { hideSizes } = usePrivacy();
+  const { hideSizes, isOwner } = usePrivacy();
+  const positionLabel = isOwner ? 'Your Position' : 'Position';
   const { data: profile, error: profileError } = useSWR<StockProfileCurrent>(
     withBucket(`/api/stocks/${ticker}`, bucket),
     profileFetcher,
@@ -99,7 +100,7 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
       <div className="card p-4">
         <div className="flex items-center gap-2 text-foreground-muted mb-2">
           <BanknotesIcon className="h-4 w-4" />
-          <span className="text-sm font-medium">Your Position</span>
+          <span className="text-sm font-medium">{positionLabel}</span>
         </div>
         <p className="text-sm text-foreground-muted">No position in {ticker}</p>
       </div>
@@ -111,7 +112,7 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
       {/* Header */}
       <div className="flex items-center gap-2 text-foreground-muted mb-3">
         <BanknotesIcon className="h-4 w-4" />
-        <span className="text-xs font-semibold uppercase tracking-wider">Your Position</span>
+        <span className="text-xs font-semibold uppercase tracking-wider">{positionLabel}</span>
       </div>
 
       {/* Hero: Total Return % */}

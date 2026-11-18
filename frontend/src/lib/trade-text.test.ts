@@ -4,6 +4,7 @@ import {
   feesTabVisible,
   formatShares,
   matchesTradeSearch,
+  orderQtyText,
   tradeLine,
   tradePctLabel,
   tradeTone,
@@ -86,7 +87,7 @@ describe("tradeLine, owner (today's wording)", () => {
 
 describe("tradeLine, owner-shaped row with null units", () => {
   it("uses the hidden-size wording (a decision: more informative, shows no size)", () => {
-    expect(tradeLine(trade({ units: null }))).toBe("Bought NVDA @ $165.36 · 0.04% of portfolio");
+    expect(tradeLine(trade({ units: null }))).toBe("Bought @ $165.36 · 0.04% of portfolio");
   });
 });
 
@@ -109,21 +110,21 @@ describe("formatShares", () => {
 
 describe("tradeLine, hidden sizes", () => {
   it("buy", () => {
-    expect(tradeLine(hidden())).toBe("Bought NVDA @ $165.36 · 0.04% of portfolio");
+    expect(tradeLine(hidden())).toBe("Bought @ $165.36 · 0.04% of portfolio");
   });
   it("sell", () => {
-    expect(tradeLine(hidden({ type: "SELL" }))).toBe("Sold NVDA @ $165.36 · 0.04% of portfolio");
+    expect(tradeLine(hidden({ type: "SELL" }))).toBe("Sold @ $165.36 · 0.04% of portfolio");
   });
   it("tradePct null has no trailing separator", () => {
-    expect(tradeLine(hidden({ tradePct: null }))).toBe("Bought NVDA @ $165.36");
+    expect(tradeLine(hidden({ tradePct: null }))).toBe("Bought @ $165.36");
   });
   it("a tiny tradePct reads under 0.01%", () => {
     expect(tradeLine(hidden({ tradePct: 0.004 }))).toBe(
-      "Bought NVDA @ $165.36 · under 0.01% of portfolio"
+      "Bought @ $165.36 · under 0.01% of portfolio"
     );
   });
   it("a missing price drops the price part", () => {
-    expect(tradeLine(hidden({ price: null }))).toBe("Bought NVDA · 0.04% of portfolio");
+    expect(tradeLine(hidden({ price: null }))).toBe("Bought · 0.04% of portfolio");
   });
   it("dividend and reinvestment carry no number", () => {
     expect(tradeLine(hidden({ type: "DIVIDEND", price: null, tradePct: null }))).toBe("Dividend received");
@@ -201,5 +202,29 @@ describe("feesTabVisible", () => {
   it("is shown to an owner with data, and while nothing has loaded", () => {
     expect(feesTabVisible([trade()], false)).toBe(true);
     expect(feesTabVisible([], false)).toBe(true);
+  });
+});
+
+describe("tradeLine, symbol", () => {
+  it("never repeats the ticker (the card shows it beside the line)", () => {
+    expect(tradeLine(hidden())).not.toContain("NVDA");
+    expect(tradeLine(trade({ units: null }))).not.toContain("NVDA");
+  });
+});
+
+describe("orderQtyText", () => {
+  it("filled shows the quantity, or a dash when hidden", () => {
+    expect(orderQtyText({ status: "filled", quantity: 5, filledQuantity: 5 })).toBe("5");
+    expect(orderQtyText({ status: "filled", quantity: null, filledQuantity: null })).toBe("—");
+  });
+  it("open shows filled/total only when both are known", () => {
+    expect(orderQtyText({ status: "pending", quantity: 10, filledQuantity: 0 })).toBe("0/10");
+    expect(orderQtyText({ status: "pending", quantity: null, filledQuantity: null })).toBe("—");
+    expect(orderQtyText({ status: "pending", quantity: 10, filledQuantity: null })).toBe("—");
+  });
+  it("never prints null", () => {
+    for (const status of ["filled", "pending", "cancelled"]) {
+      expect(orderQtyText({ status, quantity: null, filledQuantity: null })).not.toMatch(/null/);
+    }
   });
 });
