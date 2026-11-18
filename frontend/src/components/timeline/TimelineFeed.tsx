@@ -3,6 +3,8 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useTimeline } from '@/hooks/useTimeline';
+import { stockHref } from '@/lib/bucket';
+import { normalizeTicker } from '@/lib/ticker';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { AttributionBadge, ReviewStatusChip, SourceBadge } from './badges';
@@ -148,10 +150,10 @@ export function TimelineFeed() {
                     {idea.symbols.map((s) => (
                       <Link
                         key={s}
-                        href={`/stock/${s}`}
+                        href={stockHref(s, null)}
                         className="px-1.5 py-0.5 rounded bg-primary/10 text-primary text-2xs font-mono hover:bg-primary/20"
                       >
-                        ${s}
+                        ${normalizeTicker(s)}
                       </Link>
                     ))}
                     {idea.tags.map((t) => (

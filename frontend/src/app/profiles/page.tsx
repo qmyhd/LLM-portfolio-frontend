@@ -7,7 +7,7 @@ import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { BucketProvider } from '@/contexts/BucketContext';
-import { BUCKET_LABELS, type BucketName } from '@/lib/bucket';
+import { BUCKET_LABELS, stockHref, type BucketName } from '@/lib/bucket';
 import { ProfilePanel } from '@/components/stock/ProfilePanel';
 import type { ProfileQueueItem } from '@/types/api';
 
@@ -96,7 +96,7 @@ export default function ProfilesWorkspacePage() {
                   <div className="flex flex-col h-full">
                     <div className="flex items-center justify-between px-4 py-2 border-b border-border">
                       <Link
-                        href={`/stock/${current.symbol}?bucket=${current.bucket}`}
+                        href={stockHref(current.symbol, current.bucket as BucketName)}
                         className="font-mono font-semibold hover:text-primary"
                       >
                         {current.symbol} · {BUCKET_LABELS[current.bucket as BucketName] ?? current.bucket}
