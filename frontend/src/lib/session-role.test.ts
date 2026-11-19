@@ -165,6 +165,58 @@ describe("freshRole", () => {
   });
 });
 
+describe("freshRole fallback when the backend fails", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    forgetRole();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("a success is cached and a later failure under 2 minutes reuses it, with a warning", async () => {
+    fetchMock.mockImplementationOnce(async () => ok("family"));
+    expect(await freshRole(ID)).toBe("family");
+    vi.advanceTimersByTime(90_000);
+    fetchMock.mockImplementation(async () => reply(503));
+    expect(await freshRole(ID)).toBe("family");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failure 2 minutes or more after the last confirmation throws", async () => {
+    fetchMock.mockImplementationOnce(async () => ok("family"));
+    await freshRole(ID);
+    vi.advanceTimersByTime(121_000);
+    fetchMock.mockImplementation(async () => reply(503));
+    await expect(freshRole(ID)).rejects.toBeInstanceOf(RoleLookupError);
+  });
+
+  it("a failure with nothing cached throws", async () => {
+    fetchMock.mockImplementation(async () => reply(503));
+    await expect(freshRole(ID)).rejects.toBeInstanceOf(RoleLookupError);
+  });
+
+  it("a fresh pending answer overrides the cache at once, and is what a later failure reuses", async () => {
+    fetchMock.mockImplementationOnce(async () => ok("owner"));
+    expect(await freshRole(ID)).toBe("owner");
+    vi.advanceTimersByTime(31_000);
+    fetchMock.mockImplementationOnce(async () => ok("pending"));
+    expect(await freshRole(ID)).toBe("pending");
+    vi.advanceTimersByTime(31_000);
+    fetchMock.mockImplementation(async () => reply(503));
+    expect(await freshRole(ID)).toBe("pending");
+  });
+});
+
 describe("refreshRole", () => {
   const fetchMock = vi.fn();
 

@@ -408,8 +408,10 @@ describe("tiny weights", () => {
     expect(h.weightText).toBe("<0.1%");
   });
 
-  it("an owner's output is unchanged", () => {
-    expect(toHoldingRow(pos({ portfolioDiversity: 0.03 })).weightText).toBe("0.0%");
+  it("an owner's row uses the same <0.1% rule, with the sign kept", () => {
+    expect(toHoldingRow(pos({ portfolioDiversity: 0.03 })).weightText).toBe("<0.1%");
+    expect(toHoldingRow(pos({ portfolioDiversity: -0.03 })).weightText).toBe("-<0.1%");
+    expect(toHoldingRow(pos({ portfolioDiversity: 12.34 })).weightText).toBe("12.3%");
   });
 });
 

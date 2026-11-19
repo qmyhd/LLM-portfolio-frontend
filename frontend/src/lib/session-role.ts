@@ -10,6 +10,8 @@ import type { AppRole } from "@/types/next-auth";
 
 const CACHE_MS = 30_000;
 const TIMEOUT_MS = 5_000;
+/** How long the last backend-confirmed role may stand in when a lookup fails. */
+const STALE_OK_MS = 120_000;
 const KNOWN_ROLES: readonly string[] = ["owner", "family", "guest", "pending"];
 
 export class RoleLookupError extends Error {
@@ -28,7 +30,7 @@ const inFlight = new Map<string, Promise<AppRole>>();
 function remember(appUserId: string, role: AppRole): void {
   const now = Date.now();
   for (const [id, entry] of cache) {
-    if (now - entry.at > CACHE_MS) cache.delete(id);
+    if (now - entry.at > STALE_OK_MS) cache.delete(id);
   }
   if (cache.size > MAX_ENTRIES) cache.clear();
   cache.set(appUserId, { role, at: now });
@@ -107,7 +109,24 @@ function shared(appUserId: string): Promise<AppRole> {
 export async function freshRole(appUserId: string): Promise<AppRole> {
   const hit = cache.get(appUserId);
   if (hit && Date.now() - hit.at <= CACHE_MS) return hit.role;
-  return shared(appUserId);
+  try {
+    return await shared(appUserId);
+  } catch (err) {
+    // Backend slow or down: reuse the last role the backend itself confirmed,
+    // if that was under 2 minutes ago. Entries are only ever written from a
+    // backend answer, and a newer answer (revoked, pending) overwrites the
+    // entry at once, so this can't hand out a higher role than the backend
+    // last said.
+    const last = cache.get(appUserId);
+    if (last && Date.now() - last.at < STALE_OK_MS) {
+      console.warn(
+        `Role lookup failed; reusing role confirmed ${Math.round((Date.now() - last.at) / 1000)}s ago`,
+        err instanceof Error ? err.message : err
+      );
+      return last.role;
+    }
+    throw err;
+  }
 }
 
 /**

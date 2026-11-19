@@ -121,7 +121,7 @@ function ownerModel(
     todayText: dayPct != null ? formatPercent(dayPct, 2, { showSign: true }) : '—',
     todaySign: signOf(dayPct),
     avgCostText: formatMoney(weightedAvgCost),
-    weightText: diversity != null ? formatPercent(diversity, 1) : '—',
+    weightText: diversity != null ? guestWeightText(diversity) : '—',
     weightKnown: diversity != null,
     accounts:
       hideSizes || positions.length <= 1

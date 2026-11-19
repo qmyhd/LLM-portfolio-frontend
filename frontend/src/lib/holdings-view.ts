@@ -34,8 +34,8 @@ export function signBgClass(sign: Sign): string {
 }
 
 /**
- * A weight for a viewer who can't see dollars: anything that would round to
- * "0.0%" but is above zero reads "<0.1%" instead.
+ * A portfolio weight, for every viewer: anything that would round to "0.0%"
+ * (or "-0.0%") but isn't zero reads "<0.1%" / "-<0.1%" instead.
  */
 export function guestWeightText(pct: number | null | undefined): string {
   if (!isHidden(pct) && Number.isFinite(pct) && pct !== 0 && Math.abs(pct) < 0.05) {
@@ -105,7 +105,7 @@ export function toHoldingRow(p: Position): HoldingRow {
     price: num(p.currentPrice),
     plSign: signOf(plPct),
     daySign: signOf(dayPct),
-    weightText: isHidden(p.equity) ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
+    weightText: guestWeightText(weightPct),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: formatPercent(dayPct, 2, { showSign: true }),
     plShortText: shortPercentText(plPct),
@@ -168,7 +168,7 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
     price: num(p.currentPrice),
     plSign,
     daySign,
-    weightText: mv === null ? guestWeightText(weightPct) : formatPercent(weightPct, 1),
+    weightText: guestWeightText(weightPct),
     plText: formatPercent(plPct, 2, { showSign: true }),
     dayText: dayIsDash ? '—' : formatPercent(dayPct, 2, { showSign: true }),
     plShortText: shortPercentText(plPct),
@@ -348,7 +348,7 @@ export function cryptoHeader(
   return {
     showWeight: weightPct !== null,
     weightPct,
-    weightText: weightFromDollars ? formatPercent(weightPct, 1) : guestWeightText(weightPct),
+    weightText: guestWeightText(weightPct),
     pnlPct,
     pnlText: formatPercent(pnlPct, 2, { showSign: true }),
     pnlSign: signOf(pnlPct),
