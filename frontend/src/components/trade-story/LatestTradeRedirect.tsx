@@ -1,11 +1,16 @@
 'use client';
 
-/** Sends /stock/{ticker}/story to the latest in-scope trade, or shows the empty state. */
+/**
+ * Sends /stock/{ticker}/story to a trade, or shows the empty state. ?at=&side= picks the
+ * nearest same-side trade (none = empty state); ?note= picks the note's trade (unknown
+ * note = the latest trade). ?note is carried on to the trade's page.
+ */
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { useTradeStory } from '@/hooks/useTradeStory';
+import { resolveStoryTarget } from '@/lib/trade-story/entry';
 import { storyHref, thresholdLabel, tradesByTime } from '@/lib/trade-story/view';
 import { StoryRoot } from './TradeStoryView';
 
@@ -15,11 +20,21 @@ export function LatestTradeRedirect({ ticker }: { ticker: string }) {
   const { isOwner } = usePrivacy();
   const { data: story, error } = useTradeStory(ticker, params.get('fixture'));
   const trades = story ? tradesByTime(story) : [];
-  const latest = trades[trades.length - 1];
+  const at = params.get('at');
+  const side = params.get('side');
+  const note = params.get('note');
+  const byDate = Boolean(at && side);
+  const target = story
+    ? byDate
+      ? resolveStoryTarget(trades, { at, side })
+      : (note ? resolveStoryTarget(trades, { note }, story.notes) : null) ?? trades[trades.length - 1]
+    : undefined;
 
   useEffect(() => {
-    if (latest) router.replace(storyHref(ticker, latest.id, params));
-  }, [latest, router, ticker, params]);
+    if (!target) return;
+    const href = storyHref(ticker, target.id, params);
+    router.replace(note ? `${href}${href.includes('?') ? '&' : '?'}note=${encodeURIComponent(note)}` : href);
+  }, [target, note, router, ticker, params]);
 
   if (error) {
     return (
@@ -28,7 +43,7 @@ export function LatestTradeRedirect({ ticker }: { ticker: string }) {
       </StoryRoot>
     );
   }
-  if (!story || latest) {
+  if (!story || target) {
     return (
       <StoryRoot>
         <div className="h-[460px] animate-pulse rounded-2xl bg-story-panel" aria-label="Loading" />
@@ -36,8 +51,9 @@ export function LatestTradeRedirect({ ticker }: { ticker: string }) {
     );
   }
   // the threshold is the owner's setting; others are told only that there is nothing to show
-  const empty =
-    isOwner && story.minUsd != null
+  const empty = byDate
+    ? `No ${story.symbol} ${side?.toLowerCase() === 'sell' ? 'sale' : 'purchase'} near ${at} to show.`
+    : isOwner && story.minUsd != null
       ? `No ${story.symbol} trades of ${thresholdLabel(story.minUsd)} or more.`
       : `No ${story.symbol} trades to show.`;
   return (

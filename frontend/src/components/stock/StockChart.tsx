@@ -6,6 +6,7 @@ import { formatNumber } from '@/lib/format';
 import { isHidden } from '@/lib/guest-view';
 import { markerLabel } from '@/lib/stock-view';
 import useSWR from 'swr';
+import { useRouter } from 'next/navigation';
 import {
   ArrowUpIcon,
   ArrowDownIcon,
@@ -13,6 +14,11 @@ import {
 } from '@heroicons/react/24/outline';
 import type { OHLCVSeries, OHLCVBar, ChartOrder } from '@/types/api';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
+import { usePrivacy } from '@/hooks/usePrivacy';
+import { useTradeStory } from '@/hooks/useTradeStory';
+import { etDate } from '@/lib/trade-story/copy';
+import { latestLevelNote, levelLines, resolveStoryTarget } from '@/lib/trade-story/entry';
+import { storyPath } from '@/app/stock/[ticker]/story/story-path';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -62,6 +68,11 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** Story colours: the owner's own notes, notes relayed from someone else, and levels. */
+const NOTE_COLOR = '#F4B740';
+const RELAYED_NOTE_COLOR = '#8A93A8';
+const LEVEL_COLOR = '#A7B1FF';
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -72,7 +83,13 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
   const [selectedOrder, setSelectedOrder] = useState<SelectedOrder | null>(null);
   const [hoveredOrder, setHoveredOrder] = useState<ChartOrder | null>(null);
   const [tooltipPos, setTooltipPos] = useState({ x: 0, y: 0 });
+  const [showLevels, setShowLevels] = useState(false);
   const chartContainerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const { isOwner } = usePrivacy();
+  // Notes are public on the story page, so their markers show for every viewer.
+  // A story that fails to load just leaves the chart as it was.
+  const { data: story } = useTradeStory(ticker);
 
   // Fetch real OHLCV data via BFF — bucket scopes the trade-marker overlay
   // (price bars themselves are stock-wide and unaffected).
@@ -170,27 +187,84 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
         })),
       );
 
-      // ---- Order markers ----
+      // ---- Order and note markers (one sorted list) ----
+      const markers: {
+        time: number;
+        position: 'aboveBar' | 'belowBar';
+        color: string;
+        shape: 'arrowUp' | 'arrowDown' | 'circle';
+        text?: string;
+        id: string;
+      }[] = [];
       if (showOrders && series.orders?.length) {
-        const markers = series.orders
-          .slice()                              // don't mutate source
-          .sort((a, b) => a.date.localeCompare(b.date))
-          .map((o: ChartOrder) => ({
+        series.orders.forEach((o: ChartOrder, i: number) => {
+          markers.push({
             time: dateToUTC(o.date),
-            position: o.action === 'BUY' ? ('belowBar' as const) : ('aboveBar' as const),
+            position: o.action === 'BUY' ? 'belowBar' : 'aboveBar',
             color: o.action === 'BUY' ? '#3ba55d' : '#ef5350',
-            shape: o.action === 'BUY' ? ('arrowUp' as const) : ('arrowDown' as const),
+            shape: o.action === 'BUY' ? 'arrowUp' : 'arrowDown',
             text: markerLabel(o),
-          }));
+            id: `order:${i}`,
+          });
+        });
+      }
+      // A note sits on the last bar on or before its Eastern posting day. No text: a marker never carries dollars.
+      for (const n of story?.notes ?? []) {
+        const day = etDate(n.postedAt);
+        let bar: string | null = null;
+        for (const b of series.data) {
+          if (b.date <= day) bar = b.date;
+          else break;
+        }
+        if (!bar) continue;
+        markers.push({
+          time: dateToUTC(bar),
+          position: 'aboveBar',
+          color: n.self ? NOTE_COLOR : RELAYED_NOTE_COLOR,
+          shape: 'circle',
+          id: `note:${n.id}`,
+        });
+      }
+      if (markers.length) {
+        markers.sort((a, b) => a.time - b.time);
         candleSeries.setMarkers(markers);
       }
 
+      // ---- Owner's levels from the latest scored note (off by default) ----
+      if (isOwner && showLevels) {
+        for (const l of levelLines(latestLevelNote(story?.notes ?? []))) {
+          candleSeries.createPriceLine({
+            price: l.price,
+            color: LEVEL_COLOR,
+            lineWidth: 1,
+            lineStyle: 2, // dashed
+            axisLabelVisible: false,
+            title: l.title,
+          });
+        }
+      }
+
       // ---- Click → select order ----
-      chart.subscribeClick((param: { point?: { x: number; y: number }; time?: number }) => {
+      chart.subscribeClick((param: { point?: { x: number; y: number }; time?: number; hoveredObjectId?: unknown }) => {
         if (!param.point || param.time == null) return;
-        const clicked = series.orders?.find(
+        const hit = typeof param.hoveredObjectId === 'string' ? param.hoveredObjectId : '';
+        // A note marker opens the trade whose note it is, or else the nearest trade.
+        if (hit.startsWith('note:')) {
+          router.push(`${storyPath(ticker)}?note=${encodeURIComponent(hit.slice(5))}`);
+          return;
+        }
+        const markerOrder = hit.startsWith('order:') ? series.orders?.[Number(hit.slice(6))] : undefined;
+        const clicked = markerOrder ?? series.orders?.find(
           (o) => dateToUTC(o.date) === param.time,
         );
+        // An order marker opens that order's story when it is one of the story's trades.
+        if (clicked && story) {
+          const trade = resolveStoryTarget(story.trades, { at: clicked.date, side: clicked.action });
+          if (trade) {
+            router.push(`${storyPath(ticker)}/${encodeURIComponent(trade.id)}`);
+            return;
+          }
+        }
         if (clicked && stats) {
           const priceDiff = stats.latestClose - clicked.price;
           const percentDiff = (priceDiff / clicked.price) * 100;
@@ -269,7 +343,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
       chart?.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [series, showOrders]);
+  }, [series, showOrders, story, showLevels, isOwner]);
 
   // -----------------------------------------------------------------------
   // Render
@@ -278,8 +352,8 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 border-b border-border">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {/* Period selector */}
           <div className="flex rounded-lg bg-background-tertiary p-1">
             {periods.map((p) => (
@@ -308,6 +382,19 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
             />
             <span className="text-sm text-foreground-muted">Orders</span>
           </label>
+
+          {/* Toggle levels (owner only): the latest scored note's levels as dashed lines */}
+          {isOwner && (
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showLevels}
+                onChange={(e) => setShowLevels(e.target.checked)}
+                className="w-4 h-4 rounded border-border bg-background-tertiary text-primary focus:ring-accent"
+              />
+              <span className="text-sm text-foreground-muted whitespace-nowrap">Show my levels</span>
+            </label>
+          )}
         </div>
 
         {/* Price change summary */}

@@ -19,7 +19,13 @@ import { useOrders } from '@/hooks/useOrders';
 import { useBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { stockHref } from '@/lib/bucket';
+import { storyPath } from '@/app/stock/[ticker]/story/story-path';
 import { tradePctLabel, orderQtyText } from '@/lib/trade-text';
+
+/** An order's trade story. */
+function orderStoryHref(symbol: string, orderId: string): string {
+  return `${storyPath(symbol)}/${encodeURIComponent(orderId)}`;
+}
 
 export default function OrdersPage() {
   const [filter, setFilter] = useState<string>('all');
@@ -115,12 +121,19 @@ export default function OrdersPage() {
           </div>
         ) : (
           filteredOrders.map((order) => (
-            <div key={order.id} className="card p-4 space-y-1.5">
+            <div key={order.id} className="card relative p-4 space-y-1.5">
+              {order.status === 'filled' && (
+                <Link
+                  href={orderStoryHref(order.symbol, order.id)}
+                  aria-label={`${order.side.toUpperCase()} ${order.symbol} trade story`}
+                  className="absolute inset-0 z-0 rounded-[inherit] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                />
+              )}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <Link
                     href={stockHref(order.symbol, bucket)}
-                    className="inline-flex items-center min-h-[40px] font-medium text-foreground hover:text-primary truncate"
+                    className="relative z-10 inline-flex items-center min-h-[40px] font-medium text-foreground hover:text-primary truncate"
                   >
                     {order.symbol}
                   </Link>
@@ -214,7 +227,17 @@ export default function OrdersPage() {
                 filteredOrders.map((order) => (
                   <tr key={order.id} className="table-row">
                     <td className="px-4 py-3 text-sm text-foreground-muted">
-                      {formatDate(order.createdAt)}
+                      {order.status === 'filled' ? (
+                        <Link
+                          href={orderStoryHref(order.symbol, order.id)}
+                          title="Open this trade's story"
+                          className="hover:text-primary hover:underline"
+                        >
+                          {formatDate(order.createdAt)}
+                        </Link>
+                      ) : (
+                        formatDate(order.createdAt)
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <Link

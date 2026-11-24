@@ -8,6 +8,7 @@ import { tradeLine, tradeTone } from '@/lib/trade-text';
 import { pnlTextColor } from '@/lib/colors';
 import { useBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
+import { storyPath } from '@/app/stock/[ticker]/story/story-path';
 import type { EnrichedTrade } from '@/types/api';
 
 // ---------------------------------------------------------------------------
@@ -90,6 +91,17 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
   };
 }
 
+/** The story this card opens: an order's own story, or the nearest trade to an activity's date. */
+function storyLink(trade: EnrichedTrade): string | null {
+  const type = trade.type.toUpperCase();
+  if (type !== 'BUY' && type !== 'SELL') return null;
+  if (trade.source === 'order') return `${storyPath(trade.symbol)}/${encodeURIComponent(trade.id)}`;
+  if (trade.source === 'activity' && trade.tradeDate) {
+    return `${storyPath(trade.symbol)}?at=${encodeURIComponent(trade.tradeDate.slice(0, 10))}&side=${type}`;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -100,15 +112,24 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
   const isSell = type === 'SELL';
   const isBuy = type === 'BUY';
   const bucket = useBucket();
+  const story = storyLink(trade);
 
   return (
     <div
       className={clsx(
-        'card border-l-[3px] transition-colors hover:bg-background-tertiary/50',
+        'card relative border-l-[3px] transition-colors hover:bg-background-tertiary/50',
         compact ? 'px-3 py-2.5' : 'p-3',
         style.borderColor,
       )}
     >
+      {/* Whole card opens the trade story; the ticker link and other controls sit above it */}
+      {story && (
+        <Link
+          href={story}
+          aria-label={`${style.label} ${trade.symbol} trade story`}
+          className="absolute inset-0 z-0 rounded-[inherit] focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        />
+      )}
       {/* Top row: badge + symbol + date */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -127,7 +148,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
           {showSymbol && (
             <Link
               href={stockHref(trade.symbol, bucket)}
-              className="font-mono font-semibold text-sm hover:text-primary transition-colors truncate inline-flex items-center min-h-[40px]"
+              className="font-mono font-semibold text-sm relative z-10 hover:text-primary transition-colors truncate inline-flex items-center min-h-[40px]"
             >
               {trade.symbol}
             </Link>

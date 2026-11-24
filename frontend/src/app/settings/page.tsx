@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
 import { Sidebar } from '@/components/layout/Sidebar';
@@ -14,8 +14,8 @@ import {
   UsersIcon,
   ChevronRightIcon,
 } from '@heroicons/react/24/outline';
-import useSWR from 'swr';
-import type { ConnectionsResponse, UsersResponse } from '@/types/api';
+import useSWR, { useSWRConfig } from 'swr';
+import type { ConnectionsResponse, MinUsd, UsersResponse } from '@/types/api';
 import { BUCKET_NAMES, BUCKET_LABELS, type BucketName } from '@/lib/bucket';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -45,6 +45,97 @@ const STATUS_CONFIG = {
     label: 'Deleted',
   },
 } as const;
+
+const MIN_USD_URL = '/api/owner-settings/trade-story-min-usd';
+const MIN_USD_MAX = 1_000_000; // same bounds as the backend
+
+/** Owner only: trades smaller than this many dollars are left out of the trade stories. */
+function TradeStoriesSection() {
+  const { data, mutate } = useSWR<MinUsd>(MIN_USD_URL, fetcher, { revalidateOnFocus: false });
+  const { mutate: mutateAll } = useSWRConfig();
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    if (typeof data?.value === 'number') setText(String(data.value));
+  }, [data?.value]);
+
+  const handleSave = async () => {
+    const value = Number(text);
+    if (text.trim() === '' || !Number.isFinite(value) || value < 0 || value > MIN_USD_MAX) {
+      setError(`Enter an amount from $0 to $${MIN_USD_MAX.toLocaleString('en-US')}.`);
+      setSaved(false);
+      return;
+    }
+    setSaving(true);
+    setError('');
+    setSaved(false);
+    try {
+      const res = await fetch(MIN_USD_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Update failed (${res.status})`);
+      }
+      await mutate();
+      // any mounted trade story was built with the old threshold
+      await mutateAll((key) => typeof key === 'string' && /^\/api\/stocks\/[^/?]+\/story(\?|$)/.test(key));
+      setSaved(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save the threshold');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-lg font-semibold text-foreground mb-4">Trade stories</h2>
+      <div className="card p-4">
+        <label htmlFor="story-min-usd" className="block text-sm font-medium text-foreground">
+          Smallest trade to show
+        </label>
+        <p className="mt-0.5 text-xs text-foreground-muted">
+          Trades below this dollar amount are left out of the trade stories. Set 0 to include all.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm text-foreground-muted">$</span>
+            <input
+              id="story-min-usd"
+              type="number"
+              inputMode="decimal"
+              min={0}
+              max={MIN_USD_MAX}
+              step="any"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                setSaved(false);
+              }}
+              disabled={saving}
+              className="w-32 min-h-[40px] rounded-md border border-border bg-background-tertiary px-3 py-1.5 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+            />
+          </div>
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="min-h-[40px] rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save'}
+          </button>
+          {saved && !error && <span className="text-xs text-gain">Saved</span>}
+        </div>
+        {error && <p className="mt-2 text-xs text-loss">{error}</p>}
+      </div>
+    </section>
+  );
+}
 
 export default function SettingsPage() {
   const { isOwner } = usePrivacy();
@@ -270,6 +361,8 @@ export default function SettingsPage() {
               )}
 
             </section>
+
+            <TradeStoriesSection />
               </>
             )}
           </div>
