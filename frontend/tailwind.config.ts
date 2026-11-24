@@ -60,6 +60,22 @@ const config: Config = {
           error: '#ed4245',
           success: '#3ba55d',
         },
+        // Trade story view (same hex as src/components/trade-story/story-theme.ts)
+        story: {
+          bg: '#0E1421',
+          panel: '#141B2B',
+          panel2: '#1A2336',
+          rule: '#26314A',
+          rule2: '#1F2940',
+          ink: '#ECE7DB',
+          muted: '#8F99AE',
+          faint: '#5E6883',
+          note: '#F4B740',
+          buy: '#46C7AE',
+          sell: '#EE7B63',
+          level: '#A7B1FF',
+          tip: '#0A0F19',
+        },
         // Border colors
         border: {
           DEFAULT: '#2a2d31',

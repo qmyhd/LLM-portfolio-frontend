@@ -17,17 +17,22 @@ import type { TradeReview, TradeStory } from '@/types/api';
 const storyFetcher = createFetcher({ fallback: 'Failed to fetch trade story' }) as (url: string) => Promise<TradeStory>;
 const reviewsFetcher = createFetcher({ fallback: 'Failed to fetch trade reviews' }) as (url: string) => Promise<TradeReview[]>;
 
-export function useTradeStory(ticker: string) {
+/** `fixture` (dev only) asks the BFF route for a stored payload, e.g. "rklb". */
+export function useTradeStory(ticker: string, fixture?: string | null) {
   const bucket = useBucket();
   const symbol = normalizeTicker(ticker);
-  const url = symbol ? withBucket(`/api/stocks/${encodeURIComponent(symbol)}/story`, bucket) : null;
+  const base = symbol ? withBucket(`/api/stocks/${encodeURIComponent(symbol)}/story`, bucket) : null;
+  const url =
+    base && fixture
+      ? `${base}${base.includes('?') ? '&' : '?'}fixture=${encodeURIComponent(fixture)}`
+      : base;
 
   const { data, error, isLoading, isValidating, mutate } = useSWR<TradeStory>(url, storyFetcher, {
     revalidateOnFocus: false,
     dedupingInterval: 30000,
   });
 
-  return { data, error, isLoading, isValidating, refresh: () => mutate() };
+  return { data, error, isLoading, isValidating, mutate, refresh: () => mutate() };
 }
 
 export function useTradeReviews(ticker: string, enabled: boolean) {

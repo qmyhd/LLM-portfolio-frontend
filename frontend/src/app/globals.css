@@ -377,3 +377,15 @@
 .stagger-fade-in > *:nth-child(9) { animation-delay: 240ms; }
 .stagger-fade-in > *:nth-child(10) { animation-delay: 270ms; }
 .stagger-fade-in > *:nth-child(n+11) { animation-delay: 300ms; }
+
+/* Trade story view: focus rings in the levels colour; chart markers ring by stroke */
+.story-root :focus-visible {
+  outline: 2px solid #A7B1FF;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.story-root .story-marker:focus-visible {
+  outline: none;
+  stroke: #A7B1FF;
+  stroke-width: 3;
+}

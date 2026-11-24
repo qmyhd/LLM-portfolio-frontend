@@ -8,8 +8,8 @@ function trade(over: Partial<StoryTrade>): StoryTrade {
     executedAt: "2025-08-20T15:36:37Z",
     action: "BUY",
     price: 39.87,
-    usd: 5,
-    quantity: 0.125,
+    usd: 39.87,
+    quantity: 1,
     lots: [],
     lotUnknown: false,
     lotReturn: null,
@@ -30,9 +30,9 @@ const note: StoryNote = {
   refClose: 44.27,
   claims: [],
 };
-const lot: StoryLot = { buyOrderId: "b", buyDate: "2025-05-08", buyPrice: 23.13, quantity: 0.2 };
+const lot: StoryLot = { buyOrderId: "b", buyDate: "2025-05-08", buyPrice: 23.13, quantity: 1 };
 const sell = (over: Partial<StoryTrade> = {}) =>
-  trade({ action: "SELL", executedAt: "2026-06-08T18:12:20Z", price: 114.05, usd: 25.84, lots: [lot], ...over });
+  trade({ action: "SELL", executedAt: "2026-06-08T18:12:20Z", price: 114.05, usd: 114.05, lots: [lot], ...over });
 const NO_NOTE = "No note about RKLB in the 120 days before this trade.";
 
 describe("number formats", () => {
@@ -89,14 +89,14 @@ describe("legend and refPhrase", () => {
 
 describe("subline", () => {
   it("owner buy after a note", () => {
-    expect(subline(trade({}), note, true, "RKLB")).toBe("$5.00 added. 2 days after your note on Aug 18.");
+    expect(subline(trade({}), note, true, "RKLB")).toBe("$39.87 added. 2 days after your note on Aug 18.");
   });
   it("guest buy after a note has no dollars", () => {
     expect(subline(trade({ usd: null }), note, false, "RKLB")).toBe("2 days after a note on Aug 18.");
   });
   it("owner sell names the lot and the price", () => {
     expect(subline(sell(), null, true, "RKLB")).toBe(
-      `$25.84, closing the May 8, 2025 buy at $23.13. ${NO_NOTE}`,
+      `$114.05, closing the May 8, 2025 buy at $23.13. ${NO_NOTE}`,
     );
   });
   it("guest sell has no price and no dollars", () => {
@@ -121,7 +121,7 @@ describe("subline", () => {
   });
   it("sell with an unmatched or split lot", () => {
     expect(subline(sell({ lots: [], lotUnknown: true }), null, true, "RKLB")).toMatch(
-      /^\$25\.84, closing an earlier buy\./,
+      /^\$114\.05, closing an earlier buy\./,
     );
     const two = sell({ lots: [lot, { ...lot, buyDate: "2025-06-01" }], usd: null });
     expect(subline(two, null, false, "RKLB")).toMatch(/^Closing 2 buys, the first on May 8, 2025\./);
