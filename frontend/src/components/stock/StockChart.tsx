@@ -17,7 +17,7 @@ import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { useTradeStory } from '@/hooks/useTradeStory';
 import { etDate } from '@/lib/trade-story/copy';
-import { latestLevelNote, levelLines, resolveStoryTarget } from '@/lib/trade-story/entry';
+import { latestLevelNote, levelFactor, levelLines, resolveStoryTarget } from '@/lib/trade-story/entry';
 import { storyPath } from '@/app/stock/[ticker]/story/story-path';
 
 // ---------------------------------------------------------------------------
@@ -232,9 +232,12 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
       // ---- Owner's levels from the latest scored note (off by default) ----
       if (isOwner && showLevels) {
-        for (const l of levelLines(latestLevelNote(story?.notes ?? []))) {
+        // Story prices are split-adjusted, the chart's are raw: rescale, or skip the levels.
+        const note = latestLevelNote(story?.notes ?? []);
+        const factor = note && story ? levelFactor(series.data, story.bars, note.refDate) : null;
+        for (const l of factor != null ? levelLines(note) : []) {
           candleSeries.createPriceLine({
-            price: l.price,
+            price: l.price * (factor ?? 1),
             color: LEVEL_COLOR,
             lineWidth: 1,
             lineStyle: 2, // dashed

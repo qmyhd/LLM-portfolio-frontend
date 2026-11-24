@@ -88,3 +88,24 @@ export function levelLines(note: StoryNote | null): LevelLine[] {
   }
   return lines;
 }
+
+/**
+ * Multiplier from story prices (split-adjusted) to chart prices (raw ohlcv_daily):
+ * chart close / story close on the note's reference date, or the nearest earlier date in
+ * both series. null when there is no common date (the levels are then not drawn).
+ */
+export function levelFactor(
+  chartBars: { date: string; close: number }[],
+  storyBars: { d: string; c: number }[],
+  refDate: string | null,
+): number | null {
+  if (!refDate) return null;
+  const story = new Map(storyBars.map((b) => [b.d, b.c]));
+  let best: { date: string; ratio: number } | null = null;
+  for (const b of chartBars) {
+    const c = story.get(b.date);
+    if (b.date > refDate || c == null || !(c > 0) || !(b.close > 0)) continue;
+    if (!best || b.date > best.date) best = { date: b.date, ratio: b.close / c };
+  }
+  return best ? best.ratio : null;
+}

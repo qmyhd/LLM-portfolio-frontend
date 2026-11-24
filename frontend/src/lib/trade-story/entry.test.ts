@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoryNote, StoryTrade } from "@/types/api";
-import { latestLevelNote, levelLines, resolveStoryTarget } from "./entry";
+import { latestLevelNote, levelFactor, levelLines, resolveStoryTarget } from "./entry";
 
 const trade = (id: string, executedAt: string, action: string, defaultNoteId: string | null = null) =>
   ({ id, executedAt, action, defaultNoteId }) as StoryTrade;
@@ -76,5 +76,30 @@ describe("levels", () => {
       { price: 40, title: "" },
     ]);
     expect(levelLines(null)).toEqual([]);
+  });
+});
+
+describe("levelFactor", () => {
+  const chart = [
+    { date: "2025-05-01", close: 10 },
+    { date: "2025-05-02", close: 11 },
+    { date: "2025-05-05", close: 12 },
+  ];
+  it("is 1 with no split", () => {
+    const story = chart.map((b) => ({ d: b.date, c: b.close }));
+    expect(levelFactor(chart, story, "2025-05-02")).toBe(1);
+  });
+  it("is 0.1 when a 1:10 reverse split came after the note (story = raw x10)", () => {
+    const story = chart.map((b) => ({ d: b.date, c: b.close * 10 }));
+    expect(levelFactor(chart, story, "2025-05-02")).toBeCloseTo(0.1, 10);
+  });
+  it("uses the nearest earlier common date", () => {
+    const story = [{ d: "2025-05-01", c: 20 }, { d: "2025-05-05", c: 12 }];
+    expect(levelFactor(chart, story, "2025-05-03")).toBe(0.5);
+  });
+  it("is null with no common date or no reference date", () => {
+    expect(levelFactor(chart, [{ d: "2025-04-01", c: 5 }], "2025-05-02")).toBeNull();
+    expect(levelFactor(chart, [{ d: "2025-05-05", c: 12 }], "2025-05-02")).toBeNull();
+    expect(levelFactor(chart, chart.map((b) => ({ d: b.date, c: b.close })), null)).toBeNull();
   });
 });
