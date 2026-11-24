@@ -692,3 +692,140 @@ export interface UsersResponse {
   users: AppUserRow[];
   pendingCount: number;
 }
+
+// ---------------------------------------------------------------------------
+// Trade story (mirrors app/routes/trade_story.py and trade_review.py)
+// Fields the backend removes for non-owners are `number | null`.
+// ---------------------------------------------------------------------------
+export interface StoryBar {
+  d: string;
+  c: number;
+  h: number;
+  l: number;
+}
+
+export interface StoryCheckpoint {
+  label: string;
+  ret: number | null;
+  why: string | null;
+  close: number | null;
+  date: string | null;
+}
+
+export type ClaimKind = 'direction' | 'target' | 'zone' | 'support' | 'resistance' | 'stop';
+
+export interface StoryClaim {
+  id: number;
+  kind: ClaimKind | string;
+  dir: number | null;
+  low: number | null;
+  high: number | null;
+  value: number | null;
+  label: string;
+  source: string;
+  verdict: string;
+  line: string;
+  checkpoints: StoryCheckpoint[];
+  hitDate: string | null;
+  touchDate: string | null;
+  breakDate: string | null;
+}
+
+export interface StoryNote {
+  id: string;
+  postedAt: string;
+  channel: string;
+  text: string;
+  self: boolean;
+  refDate: string | null;
+  refClose: number | null;
+  claims: StoryClaim[];
+}
+
+export interface StoryLot {
+  buyOrderId: string;
+  buyDate: string;
+  buyPrice: number;
+  /** null for non-owners */
+  quantity: number | null;
+}
+
+export interface StoryTrade {
+  id: string;
+  executedAt: string;
+  action: string;
+  price: number;
+  /** null for non-owners */
+  usd: number | null;
+  /** null for non-owners */
+  quantity: number | null;
+  lots: StoryLot[];
+  lotUnknown: boolean;
+  lotReturn: number | null;
+  checkpoints: StoryCheckpoint[];
+  today: StoryCheckpoint | null;
+  rangePosition: number | null;
+  defaultNoteId: string | null;
+}
+
+export interface TradeStory {
+  symbol: string;
+  asOf: string | null;
+  bars: StoryBar[];
+  /** pairs of [fromDate, toDate] spanning a price gap */
+  gaps: [string, string][];
+  trades: StoryTrade[];
+  notes: StoryNote[];
+  unpricedCount: number;
+  /** null for non-owners */
+  minUsd: number | null;
+}
+
+/** Fixed review tags, in display order (backend REVIEW_TAGS). */
+export const REVIEW_TAGS = [
+  'Good entry',
+  'Chased it',
+  'Sold too early',
+  'Held too long',
+  'Thesis right, timing wrong',
+  'Lucky',
+  'Followed my plan',
+  'Broke my plan',
+] as const;
+export type ReviewTag = (typeof REVIEW_TAGS)[number];
+
+export interface TradeReview {
+  orderId: string;
+  tags: string[];
+  notes: string | null;
+  updatedAt: string;
+}
+
+export interface TradeReviewIn {
+  tags: ReviewTag[];
+  notes?: string | null;
+}
+
+export interface ClaimIn {
+  kind: ClaimKind;
+  dir?: -1 | 1 | null;
+  low?: number | null;
+  high?: number | null;
+  value?: number | null;
+  /** required, 1 to 200 characters */
+  label: string;
+}
+
+export interface ClaimsIn {
+  claims: ClaimIn[];
+}
+
+export interface ClaimsSaved {
+  messageId: string;
+  symbol: string;
+  claims: number;
+}
+
+export interface MinUsd {
+  value: number;
+}
