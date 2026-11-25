@@ -39,9 +39,9 @@ export function selectedNote(story: TradeStory, trade: StoryTrade, noteParam: st
   return byId(noteParam) ?? byId(trade.defaultNoteId);
 }
 
-const KEEP = ["tf", "fixture", "bucket"] as const;
+const KEEP = ["tf", "bucket"] as const;
 
-/** Link to one trade's story, carrying the time frame, bucket and fixture (never the note). */
+/** Link to one trade's story, carrying the time frame and bucket (never the note). */
 export function storyHref(symbol: string, orderId: string, current: URLSearchParams): string {
   const qs = new URLSearchParams();
   for (const k of KEEP) {
@@ -81,12 +81,4 @@ export function rangeExtent(bars: StoryBar[], fi: number): { low: number; high: 
 /** "$5" or "$7.50": the owner's threshold in the empty state. */
 export function thresholdLabel(minUsd: number): string {
   return Number.isInteger(minUsd) ? `$${minUsd}` : `$${minUsd.toFixed(2)}`;
-}
-
-/**
- * True when the page shows the dev fixture (`?fixture=...`). Saving is then
- * switched off so nothing from sample data reaches the real backend.
- */
-export function isFixtureMode(params: URLSearchParams): boolean {
-  return !!params.get("fixture");
 }

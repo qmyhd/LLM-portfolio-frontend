@@ -13,13 +13,10 @@ export function ReviewBox({
   orderId,
   review,
   onSaved,
-  sample = false,
 }: {
   orderId: string;
   review: TradeReview | undefined;
   onSaved: () => void;
-  /** dev fixture on screen: saving is switched off */
-  sample?: boolean;
 }) {
   const [tags, setTags] = useState<ReviewTag[]>([]);
   const [notes, setNotes] = useState('');
@@ -36,7 +33,6 @@ export function ReviewBox({
   const toggle = (t: ReviewTag) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 
   async function save() {
-    if (sample) return;
     setBusy(true);
     setMsg(null);
     try {
@@ -92,13 +88,12 @@ export function ReviewBox({
       <div className="mt-2.5 flex items-center gap-3">
         <button
           type="button"
-          disabled={busy || sample}
+          disabled={busy}
           onClick={save}
           className="rounded-[10px] bg-story-ink px-3.5 py-2 font-semibold text-story-bg disabled:opacity-50"
         >
           Save review
         </button>
-        {sample && <span className="text-[13px] text-story-muted">Sample data: saving is off</span>}
         {msg && (
           <span role={msg.ok ? 'status' : 'alert'} className={`text-[13px] ${msg.ok ? 'text-story-muted' : 'text-story-sell'}`}>
             {msg.text}

@@ -18,7 +18,7 @@ export function LatestTradeRedirect({ ticker }: { ticker: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const { isOwner } = usePrivacy();
-  const { data: story, error } = useTradeStory(ticker, params.get('fixture'));
+  const { data: story, error } = useTradeStory(ticker);
   const trades = story ? tradesByTime(story) : [];
   const at = params.get('at');
   const side = params.get('side');

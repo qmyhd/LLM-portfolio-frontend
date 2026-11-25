@@ -19,13 +19,10 @@ export function ClaimEditor({
   symbol,
   note,
   onSaved,
-  sample = false,
 }: {
   symbol: string;
   note: StoryNote;
   onSaved: () => void;
-  /** dev fixture on screen: saving and reverting are switched off */
-  sample?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [drafts, setDrafts] = useState<Draft[]>(() => toDrafts(note));
@@ -42,7 +39,6 @@ export function ClaimEditor({
   const patch = (k: number, p: Partial<Draft>) => setDrafts((ds) => ds.map((d, i) => (i === k ? { ...d, ...p } : d)));
 
   async function send(method: 'PUT' | 'DELETE') {
-    if (sample) return;
     let body: string | undefined;
     if (method === 'PUT') {
       const claims: ClaimIn[] = [];
@@ -144,13 +140,12 @@ export function ClaimEditor({
           {canAddClaim(drafts.length) ? '+ Add a claim' : `${MAX_CLAIMS} claims at most`}
         </button>
       </div>
-      {sample && <div className="mt-2 text-[13px] text-story-muted">Sample data: saving is off</div>}
       {msg && <div role="alert" className="mt-2 text-[13px] text-story-sell">{msg}</div>}
       <div className="mt-2.5 flex flex-wrap gap-2">
-        <button type="button" disabled={busy || sample} onClick={() => send('PUT')} className="rounded-[10px] bg-story-ink px-3.5 py-2 text-[13.5px] font-semibold text-story-bg disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => send('PUT')} className="rounded-[10px] bg-story-ink px-3.5 py-2 text-[13.5px] font-semibold text-story-bg disabled:opacity-50">
           Save claims
         </button>
-        <button type="button" disabled={busy || sample} onClick={() => send('DELETE')} className="rounded-[10px] border border-story-rule px-3.5 py-2 text-[13.5px] text-story-muted disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => send('DELETE')} className="rounded-[10px] border border-story-rule px-3.5 py-2 text-[13.5px] text-story-muted disabled:opacity-50">
           Revert to parser
         </button>
         <button type="button" disabled={busy} onClick={() => setOpen(false)} className="px-2 text-[13.5px] text-story-muted">

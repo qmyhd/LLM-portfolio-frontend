@@ -18,7 +18,7 @@ import { usePrivacy } from '@/hooks/usePrivacy';
 import { useTradeReviews, useTradeStory } from '@/hooks/useTradeStory';
 import { dateLabel, etDate, legend, money, subline } from '@/lib/trade-story/copy';
 import { levelBands, windowFor } from '@/lib/trade-story/geometry';
-import { fillIndex, isBuy, isFixtureMode, selectedNote, storyHref, tradesByTime, unpricedLine } from '@/lib/trade-story/view';
+import { fillIndex, isBuy, selectedNote, storyHref, tradesByTime, unpricedLine } from '@/lib/trade-story/view';
 import { StoryChart } from './StoryChart';
 import { NotePanel } from './NotePanel';
 import { OutcomeStrip } from './OutcomeStrip';
@@ -67,9 +67,7 @@ export function TradeStoryView({ ticker, orderId }: { ticker: string; orderId: s
   const pathname = usePathname();
   const params = useSearchParams();
   const { isOwner } = usePrivacy();
-  const fixture = params.get('fixture');
-  const sample = isFixtureMode(params);
-  const { data: story, error, isLoading, mutate } = useTradeStory(ticker, fixture);
+  const { data: story, error, isLoading, mutate } = useTradeStory(ticker);
   const reviews = useTradeReviews(ticker, isOwner);
   const tf: 'near' | 'all' = params.get('tf') === 'all' ? 'all' : 'near';
 
@@ -237,14 +235,13 @@ export function TradeStoryView({ ticker, orderId }: { ticker: string; orderId: s
             isOwner={isOwner}
             onSelectNote={(id) => setQuery({ note: id })}
             onClaimsSaved={() => mutate()}
-            sample={sample}
           />
         </aside>
       </div>
 
       <div className={`mt-4 grid grid-cols-1 gap-4 ${isOwner ? 'min-[1020px]:grid-cols-[minmax(0,1fr)_380px]' : ''}`}>
         <OutcomeStrip trade={trade} bars={bars} fillIdx={fi} isOwner={isOwner} />
-        {isOwner && <ReviewBox orderId={trade.id} review={review} onSaved={() => reviews.mutate()} sample={sample} />}
+        {isOwner && <ReviewBox orderId={trade.id} review={review} onSaved={() => reviews.mutate()} />}
       </div>
     </StoryRoot>
   );

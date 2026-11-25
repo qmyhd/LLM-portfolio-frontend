@@ -13,23 +13,10 @@ interface RouteParams {
 // The backend removes dollars and share counts for non-owners.
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const session = await requireRole('guest');
+    await requireRole('guest');
 
     const { ticker } = await params;
     const symbol = normalizeTicker(ticker);
-
-    // Dev only: ?fixture=rklb serves a stored payload, redacted for anyone but
-    // the owner. The literal NODE_ENV check lets the production build drop the
-    // fixture module and its JSON entirely. The role check above still applies.
-    const fixture =
-      process.env.NODE_ENV !== 'production'
-        ? await (await import('@/lib/trade-story/fixture')).fixtureFor(
-            process.env.NODE_ENV ?? '',
-            request.nextUrl.searchParams,
-            session.user.role === 'owner',
-          )
-        : null;
-    if (fixture && fixture.symbol === symbol) return NextResponse.json(fixture);
 
     const qs = new URLSearchParams();
     forwardBucket(request, qs);

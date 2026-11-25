@@ -76,11 +76,9 @@ export interface NotePanelProps {
   isOwner: boolean;
   onSelectNote: (id: string) => void;
   onClaimsSaved: () => void;
-  /** dev fixture on screen: the claim editor can't save */
-  sample?: boolean;
 }
 
-export function NotePanel({ symbol, note, notes, trade, isOwner, onSelectNote, onClaimsSaved, sample = false }: NotePanelProps) {
+export function NotePanel({ symbol, note, notes, trade, isOwner, onSelectNote, onClaimsSaved }: NotePanelProps) {
   if (!note) {
     return <div className="text-sm text-story-muted">{NO_NOTE_COPY}</div>;
   }
@@ -133,7 +131,7 @@ export function NotePanel({ symbol, note, notes, trade, isOwner, onSelectNote, o
       )}
 
       {isOwner && note.self && (
-        <ClaimEditor symbol={symbol} note={note} onSaved={onClaimsSaved} sample={sample} />
+        <ClaimEditor symbol={symbol} note={note} onSaved={onClaimsSaved} />
       )}
 
       {near.length > 0 && (
