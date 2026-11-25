@@ -93,7 +93,7 @@ export function StoryChart(props: StoryChartProps) {
   );
 }
 
-function ChartSvg({
+export function ChartSvg({
   symbol,
   bars,
   gaps,
