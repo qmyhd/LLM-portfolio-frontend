@@ -17,7 +17,7 @@ import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { useTradeStory } from '@/hooks/useTradeStory';
 import { etDate } from '@/lib/trade-story/copy';
-import { latestLevelNote, levelFactor, levelLines, resolveStoryTarget } from '@/lib/trade-story/entry';
+import { latestLevelNote, levelFactor, levelLines, levelsHint, resolveStoryTarget } from '@/lib/trade-story/entry';
 import { storyPath } from '@/app/stock/[ticker]/story/story-path';
 
 // ---------------------------------------------------------------------------
@@ -99,6 +99,13 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 60_000 },
   );
+
+  // "Show my levels" with nothing drawn: say why (the note's date is outside the chart period)
+  const levelsMissing = useMemo(() => {
+    if (!isOwner || !showLevels || !story || !series?.data) return null;
+    const note = latestLevelNote(story.notes);
+    return levelsHint(note, note ? levelFactor(series.data, story.bars, note.refDate) : null);
+  }, [isOwner, showLevels, story, series]);
 
   // Derived stats
   const stats = useMemo(() => {
@@ -397,6 +404,11 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
               />
               <span className="text-sm text-foreground-muted whitespace-nowrap">Show my levels</span>
             </label>
+          )}
+          {levelsMissing && (
+            <span role="status" className="text-xs text-foreground-muted">
+              {levelsMissing}
+            </span>
           )}
         </div>
 

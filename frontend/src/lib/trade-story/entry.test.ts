@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoryNote, StoryTrade } from "@/types/api";
-import { latestLevelNote, levelFactor, levelLines, resolveStoryTarget } from "./entry";
+import { latestLevelNote, levelFactor, levelLines, levelsHint, resolveStoryTarget } from "./entry";
 
 const trade = (id: string, executedAt: string, action: string, defaultNoteId: string | null = null) =>
   ({ id, executedAt, action, defaultNoteId }) as StoryTrade;
@@ -101,5 +101,16 @@ describe("levelFactor", () => {
     expect(levelFactor(chart, [{ d: "2025-04-01", c: 5 }], "2025-05-02")).toBeNull();
     expect(levelFactor(chart, [{ d: "2025-05-05", c: 12 }], "2025-05-02")).toBeNull();
     expect(levelFactor(chart, chart.map((b) => ({ d: b.date, c: b.close })), null)).toBeNull();
+  });
+});
+
+describe("levelsHint (final review R2)", () => {
+  const n = { id: "n" } as unknown as StoryNote;
+  it("explains why the levels are not drawn", () => {
+    expect(levelsHint(n, null)).toBe("Levels need the note's date inside the chart period");
+  });
+  it("is silent when they are drawn or there is nothing to draw", () => {
+    expect(levelsHint(n, 1.2)).toBeNull();
+    expect(levelsHint(null, null)).toBeNull();
   });
 });

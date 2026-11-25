@@ -94,6 +94,13 @@ export function levelLines(note: StoryNote | null): LevelLine[] {
  * chart close / story close on the note's reference date, or the nearest earlier date in
  * both series. null when there is no common date (the levels are then not drawn).
  */
+export const LEVELS_HINT = "Levels need the note's date inside the chart period";
+
+/** Why "Show my levels" draws nothing: the note has levels but no factor could be found. */
+export function levelsHint(note: StoryNote | null, factor: number | null): string | null {
+  return note && factor == null ? LEVELS_HINT : null;
+}
+
 export function levelFactor(
   chartBars: { date: string; close: number }[],
   storyBars: { d: string; c: number }[],
