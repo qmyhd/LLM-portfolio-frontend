@@ -739,6 +739,11 @@ export interface StoryNote {
   self: boolean;
   refDate: string | null;
   refClose: number | null;
+  /**
+   * Claim levels arrive split-adjusted (the bars' basis); level / splitFactor is the
+   * price as written in the note. 1 when no split came after the note.
+   */
+  splitFactor: number;
   claims: StoryClaim[];
 }
 
@@ -793,6 +798,10 @@ export const REVIEW_TAGS = [
   'Broke my plan',
 ] as const;
 export type ReviewTag = (typeof REVIEW_TAGS)[number];
+
+/** Backend limits (trade_review.py NOTES_MAX, MAX_CLAIMS). */
+export const NOTES_MAX = 4000;
+export const MAX_CLAIMS = 20;
 
 export interface TradeReview {
   orderId: string;

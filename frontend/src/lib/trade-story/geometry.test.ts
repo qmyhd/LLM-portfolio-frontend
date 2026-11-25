@@ -35,7 +35,7 @@ function claim(over: Partial<StoryClaim>): StoryClaim {
   };
 }
 function note(id: string, postedAt: string, claims: StoryClaim[] = [], refDate: string | null = null): StoryNote {
-  return { id, postedAt, channel: "c", text: "t", self: true, refDate, refClose: null, claims };
+  return { id, postedAt, channel: "c", text: "t", self: true, refDate, refClose: null, splitFactor: 1, claims };
 }
 
 describe("niceTicks", () => {

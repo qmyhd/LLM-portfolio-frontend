@@ -2523,6 +2523,7 @@
    "self": true,
    "refDate": "2025-05-16",
    "refClose": 25.57,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 1,
@@ -2579,6 +2580,7 @@
    "self": true,
    "refDate": "2025-05-27",
    "refClose": 28.76,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 2,
@@ -2651,6 +2653,7 @@
    "self": true,
    "refDate": "2025-06-10",
    "refClose": 27.17,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 4,
@@ -2694,6 +2697,7 @@
    "self": false,
    "refDate": "2025-06-12",
    "refClose": 26.4,
+   "splitFactor": 1.0,
    "claims": []
   },
   {
@@ -2704,6 +2708,7 @@
    "self": true,
    "refDate": "2025-06-24",
    "refClose": 33.46,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 6,
@@ -2731,6 +2736,7 @@
    "self": true,
    "refDate": "2025-07-08",
    "refClose": 38.74,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 7,
@@ -2758,6 +2764,7 @@
    "self": true,
    "refDate": "2025-08-15",
    "refClose": 44.27,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 8,
@@ -2817,6 +2824,7 @@
    "self": true,
    "refDate": "2025-08-19",
    "refClose": 40.92,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 11,
@@ -2844,6 +2852,7 @@
    "self": true,
    "refDate": "2025-08-29",
    "refClose": 48.6,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 12,
@@ -2887,6 +2896,7 @@
    "self": true,
    "refDate": "2026-01-30",
    "refClose": 80.07,
+   "splitFactor": 1.0,
    "claims": [
     {
      "id": 14,

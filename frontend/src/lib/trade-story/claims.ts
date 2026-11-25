@@ -1,6 +1,6 @@
 /** Claim-editor drafts: form state <-> the PUT /trade-calls body (backend ClaimIn rules). */
 
-import type { ClaimIn, ClaimKind, StoryNote } from "@/types/api";
+import { MAX_CLAIMS, type ClaimIn, type ClaimKind, type StoryNote } from "@/types/api";
 
 export const KINDS: ClaimKind[] = ['direction', 'target', 'zone', 'support', 'resistance', 'stop'];
 export const KIND_LABEL: Record<ClaimKind, string> = {
@@ -21,9 +21,13 @@ export interface Draft {
   label: string;
 }
 
-const str = (v: number | null) => (v == null ? '' : String(v));
-
+/**
+ * The story sends levels split-adjusted; the editor shows and saves them as written in
+ * the note (level / splitFactor), which is how the backend stores them.
+ */
 export function toDrafts(note: StoryNote): Draft[] {
+  const f = note.splitFactor > 0 ? note.splitFactor : 1;
+  const str = (v: number | null) => (v == null ? '' : String(Number((v / f).toPrecision(12))));
   return note.claims.map((c) => ({
     kind: (KINDS as string[]).includes(c.kind) ? (c.kind as ClaimKind) : 'direction',
     dir: c.dir === -1 ? '-1' : '1',
@@ -32,6 +36,11 @@ export function toDrafts(note: StoryNote): Draft[] {
     value: str(c.value),
     label: c.label,
   }));
+}
+
+/** Another claim fits under the backend's MAX_CLAIMS. */
+export function canAddClaim(count: number): boolean {
+  return count < MAX_CLAIMS;
 }
 
 const num = (s: string) => (s.trim() === '' ? null : Number(s));

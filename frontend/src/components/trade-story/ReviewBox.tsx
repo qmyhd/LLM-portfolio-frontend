@@ -6,7 +6,8 @@
  */
 
 import { useEffect, useState } from 'react';
-import { REVIEW_TAGS, type ReviewTag, type TradeReview } from '@/types/api';
+import { NOTES_MAX, REVIEW_TAGS, type ReviewTag, type TradeReview } from '@/types/api';
+import { saveErrorText } from '@/lib/trade-story/save-error';
 
 export function ReviewBox({
   orderId,
@@ -47,7 +48,7 @@ export function ReviewBox({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setMsg({ ok: false, text: err.error || 'Could not save the review' });
+        setMsg({ ok: false, text: saveErrorText(err, 'Could not save the review') });
         return;
       }
       setMsg({ ok: true, text: 'Saved' });
@@ -84,6 +85,7 @@ export function ReviewBox({
         aria-label="Review notes"
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
+        maxLength={NOTES_MAX}
         placeholder="What were you thinking? What would you do differently?"
         className="mt-2.5 min-h-[70px] w-full resize-y rounded-[10px] border border-story-rule bg-story-panel2 p-2.5 text-sm text-story-ink"
       />

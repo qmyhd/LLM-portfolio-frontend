@@ -8,8 +8,9 @@
  */
 
 import { useState } from 'react';
-import type { ClaimIn, ClaimKind, StoryNote } from '@/types/api';
-import { KINDS, KIND_LABEL, draftToClaim, toDrafts, type Draft } from '@/lib/trade-story/claims';
+import { MAX_CLAIMS, type ClaimIn, type ClaimKind, type StoryNote } from '@/types/api';
+import { KINDS, KIND_LABEL, canAddClaim, draftToClaim, toDrafts, type Draft } from '@/lib/trade-story/claims';
+import { saveErrorText } from '@/lib/trade-story/save-error';
 
 const input =
   'min-w-0 rounded-lg border border-story-rule bg-story-panel2 px-2 py-1.5 text-[13px] text-story-ink';
@@ -65,7 +66,7 @@ export function ClaimEditor({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        setMsg(err.error || 'Could not save');
+        setMsg(saveErrorText(err, 'Could not save'));
         return;
       }
       onSaved();
@@ -136,10 +137,11 @@ export function ClaimEditor({
         ))}
         <button
           type="button"
-          onClick={() => setDrafts((ds) => [...ds, { kind: 'target', dir: '1', low: '', high: '', value: '', label: '' }])}
-          className="self-start text-[13px] text-story-muted hover:text-story-ink"
+          disabled={!canAddClaim(drafts.length)}
+          onClick={() => setDrafts((ds) => (canAddClaim(ds.length) ? [...ds, { kind: 'target', dir: '1', low: '', high: '', value: '', label: '' }] : ds))}
+          className="self-start text-[13px] text-story-muted hover:text-story-ink disabled:opacity-50 disabled:hover:text-story-muted"
         >
-          + Add a claim
+          {canAddClaim(drafts.length) ? '+ Add a claim' : `${MAX_CLAIMS} claims at most`}
         </button>
       </div>
       {sample && <div className="mt-2 text-[13px] text-story-muted">Sample data: saving is off</div>}

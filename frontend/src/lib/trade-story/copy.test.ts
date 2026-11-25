@@ -28,6 +28,7 @@ const note: StoryNote = {
   self: true,
   refDate: "2025-08-15",
   refClose: 44.27,
+  splitFactor: 1,
   claims: [],
 };
 const lot: StoryLot = { buyOrderId: "b", buyDate: "2025-05-08", buyPrice: 23.13, quantity: 1 };
