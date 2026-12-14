@@ -84,3 +84,10 @@ describe("chatBackendBody", () => {
     expect(chatBackendBody("hi", true)).toBeNull();
   });
 });
+
+describe("pctOr zero handling", () => {
+  it("prints a tiny negative as 0.00%, not -0.00%", () => {
+    expect(pctOr(-0.001)).toBe("0.00%");
+    expect(pctOr(-0.04)).toBe("-0.04%");
+  });
+});

@@ -14,7 +14,8 @@ export function isHidden(v: unknown): v is null | undefined {
 /** A percentage with two decimals, or `fallback` when hidden or not finite. */
 export function pctOr(v: number | null | undefined, fallback = "—"): string {
   if (isHidden(v) || !Number.isFinite(v)) return fallback;
-  return `${v.toFixed(2)}%`;
+  const r = Number(v.toFixed(2));
+  return `${(r === 0 ? 0 : r).toFixed(2)}%`; // never "-0.00%"
 }
 
 /** Direction of a percentage change. Hidden is flat. Never derive it from dollars. */

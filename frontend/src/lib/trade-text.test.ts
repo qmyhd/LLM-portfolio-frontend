@@ -228,3 +228,10 @@ describe("orderQtyText", () => {
     }
   });
 });
+
+describe("orderQtyText float noise", () => {
+  it("strips floating-point noise from fractional quantities", () => {
+    expect(orderQtyText({ status: "filled", quantity: 1.7226000000001, filledQuantity: 1.7226 })).toBe("1.7226");
+    expect(orderQtyText({ status: "pending", quantity: 2.5, filledQuantity: 0.30000000000000004 })).toBe("0.3/2.5");
+  });
+});

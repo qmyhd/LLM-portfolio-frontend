@@ -7,11 +7,14 @@ const MINUS = "−";
 
 /** "+12.3%" / "−4.0%" with a real minus sign (U+2212). */
 export function pct(r: number, dp = 1): string {
-  return (r >= 0 ? "+" : MINUS) + Math.abs(r * 100).toFixed(dp) + "%";
+  if (!Number.isFinite(r)) return "—";
+  const v = Number((r * 100).toFixed(dp)); // a move that rounds to zero is "+0.0%", never "−0.0%"
+  return (v >= 0 ? "+" : MINUS) + Math.abs(v).toFixed(dp) + "%";
 }
 
 /** "$23.13" */
 export function money(v: number): string {
+  if (!Number.isFinite(v)) return "—";
   return "$" + v.toFixed(2);
 }
 
@@ -32,6 +35,7 @@ const etParts = new Intl.DateTimeFormat("en-US", {
 
 function partsOf(iso: string): Record<string, string> {
   const out: Record<string, string> = {};
+  if (Number.isNaN(new Date(iso).getTime())) return out; // Intl throws on an invalid date
   for (const p of etParts.formatToParts(new Date(iso))) out[p.type] = p.value;
   return out;
 }
@@ -39,7 +43,7 @@ function partsOf(iso: string): Record<string, string> {
 /** "Aug 18" in Eastern time (not the machine's zone, not UTC). */
 export function etMonthDay(iso: string): string {
   const p = partsOf(iso);
-  return `${p.month} ${p.day}`;
+  return p.month ? `${p.month} ${p.day}` : "—";
 }
 
 /** "May 8, 2025" for a YYYY-MM-DD bar/lot date (no zone conversion). */
@@ -51,6 +55,7 @@ export function dateLabel(ymd: string): string {
 /** "Aug 18, 2025, 3:23 AM ET" via Intl, pinned to America/New_York. */
 export function etLabel(iso: string): string {
   const p = partsOf(iso);
+  if (!p.month) return "—";
   return `${p.month} ${p.day}, ${p.year}, ${p.hour}:${p.minute} ${p.dayPeriod} ET`;
 }
 
@@ -63,6 +68,7 @@ const etYmd = new Intl.DateTimeFormat("en-CA", {
 
 /** The Eastern calendar date of a timestamp, as YYYY-MM-DD. */
 export function etDate(iso: string): string {
+  if (Number.isNaN(new Date(iso).getTime())) return "";
   const o: Record<string, string> = {};
   for (const p of etYmd.formatToParts(new Date(iso))) o[p.type] = p.value;
   return `${o.year}-${o.month}-${o.day}`;
