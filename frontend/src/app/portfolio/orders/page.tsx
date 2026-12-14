@@ -33,7 +33,7 @@ export default function OrdersPage() {
   const bucket = useBucket();
   const { hideSizes } = usePrivacy();
 
-  const { data: ordersData, isLoading: loading } = useOrders({
+  const { data: ordersData, error: ordersError, isLoading: loading, refresh } = useOrders({
     status: filter !== 'all' ? filter : undefined,
   });
 
@@ -107,6 +107,15 @@ export default function OrdersPage() {
         </div>
       </div>
 
+      {ordersError && !ordersData && (
+        <div role="alert" className="card p-4 flex flex-wrap items-center gap-3 text-sm">
+          <span className="text-loss flex-1">Could not load orders: {ordersError.message}</span>
+          <button type="button" onClick={() => refresh()} className="btn-secondary min-h-[40px]">
+            Try again
+          </button>
+        </div>
+      )}
+
       {/* Orders Table */}
       {/* Small screens: one card per order */}
       <div className="space-y-3 sm:hidden">
@@ -114,7 +123,7 @@ export default function OrdersPage() {
           [...Array(4)].map((_, i) => (
             <div key={i} className="card p-4"><div className="skeleton h-16 w-full rounded" /></div>
           ))
-        ) : filteredOrders.length === 0 ? (
+        ) : ordersError && !ordersData ? null : filteredOrders.length === 0 ? (
           <div className="card px-4 py-10 text-center">
             <ClipboardDocumentListIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
             <p className="text-foreground-muted">{bucket ? 'No orders in this bucket' : 'No orders found'}</p>
@@ -202,7 +211,7 @@ export default function OrdersPage() {
                     ))}
                   </tr>
                 ))
-              ) : filteredOrders.length === 0 ? (
+              ) : ordersError && !ordersData ? null : filteredOrders.length === 0 ? (
                 <tr>
                   <td colSpan={showQty ? 8 : 7} className="px-4 py-12 text-center">
                     <ClipboardDocumentListIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
@@ -299,7 +308,7 @@ export default function OrdersPage() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${ordersError && !ordersData ? 'hidden' : ''}`}>
         {loading ? (
           [...Array(4)].map((_, i) => (
             <div key={i} className="card p-4 animate-pulse">
