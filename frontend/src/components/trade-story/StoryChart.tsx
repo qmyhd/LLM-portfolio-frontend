@@ -11,7 +11,7 @@
  * relayed call). Every marker is keyboard-focusable and has a tooltip.
  */
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { StoryBar, StoryNote, StoryTrade } from '@/types/api';
 import { calloutBox, chartHeight, chartMargins, niceTicks, segments, type LevelBand } from '@/lib/trade-story/geometry';
 import { dateLabel, etDate, etLabel, etMonthDay, money } from '@/lib/trade-story/copy';
@@ -93,7 +93,8 @@ export function StoryChart(props: StoryChartProps) {
   );
 }
 
-export function ChartSvg({
+// memo: a hover only changes the tooltip state in StoryChart, so the SVG (hundreds of nodes) is not rebuilt
+export const ChartSvg = memo(function ChartSvg({
   symbol,
   bars,
   gaps,
@@ -404,4 +405,4 @@ export function ChartSvg({
       {callout}
     </svg>
   );
-}
+});

@@ -69,7 +69,7 @@ const config: Config = {
           rule2: '#1F2940',
           ink: '#ECE7DB',
           muted: '#8F99AE',
-          faint: '#5E6883',
+          faint: '#818BA5',
           note: '#F4B740',
           buy: '#46C7AE',
           sell: '#EE7B63',

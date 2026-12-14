@@ -96,14 +96,31 @@ export function TradeStoryView({ ticker, orderId }: { ticker: string; orderId: s
   if (error) {
     return (
       <StoryRoot>
-        <p className="text-story-muted">Couldn&apos;t load this trade story. {String(error.message ?? '')}</p>
+        <p className="text-story-muted" role="alert">
+          Couldn&apos;t load this trade story. {String(error.message ?? '')}{' '}
+          <button
+            type="button"
+            onClick={() => mutate()}
+            className="text-story-ink underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-story-level"
+          >
+            Try again
+          </button>
+        </p>
+      </StoryRoot>
+    );
+  }
+  if (!story && !isLoading) {
+    // No request was made (the ticker did not normalise), so nothing will ever load.
+    return (
+      <StoryRoot>
+        <p className="text-story-muted">That doesn&apos;t look like a stock symbol.</p>
       </StoryRoot>
     );
   }
   if (isLoading || !story) {
     return (
       <StoryRoot>
-        <div className="h-[460px] animate-pulse rounded-2xl bg-story-panel" aria-label="Loading" />
+        <div className="h-[460px] animate-pulse rounded-2xl bg-story-panel" role="status" aria-label="Loading trade story" />
       </StoryRoot>
     );
   }

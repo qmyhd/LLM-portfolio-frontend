@@ -11,8 +11,8 @@ export const STORY = {
   rule2: "#1F2940",
   ink: "#ECE7DB",
   muted: "#8F99AE",
-  /** the muted gap connector, axis labels */
-  faint: "#5E6883",
+  /** the muted gap connector, axis labels (4.5:1 on the panel colours) */
+  faint: "#818BA5",
   price: "#ECE7DB",
   note: "#F4B740",
   buy: "#46C7AE",
