@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatCompact,
+  formatDate,
   formatMoney,
   formatNumber,
   formatPercent,
@@ -66,5 +67,12 @@ describe("zero and sign handling", () => {
   it("shows a placeholder for null and NaN", () => {
     expect(formatPercent(null)).toBe("—");
     expect(formatMoney(NaN)).toBe("—");
+  });
+});
+
+describe("formatDate calendar days", () => {
+  it("does not shift a bare date by the viewer's zone", () => {
+    expect(formatDate("2026-03-15")).toBe("Mar 15, 2026");
+    expect(formatDate("2026-03-01", "short")).toBe("Mar 1");
   });
 });

@@ -271,10 +271,12 @@ export function EquityCurveCard() {
         <div className="flex flex-col items-end gap-1.5">
           {/* Mode toggle (owner only) */}
           {isOwner && (
-          <div className="flex rounded-md border border-border overflow-hidden">
+          <div className="flex rounded-md border border-border overflow-hidden" role="group" aria-label="Curve type">
             {(['return', 'value'] as CurveMode[]).map((m) => (
               <button
                 key={m}
+                type="button"
+                aria-pressed={mode === m}
                 onClick={() => switchMode(m)}
                 className={clsx(
                   'px-2 py-0.5 text-xs transition-colors',
@@ -290,10 +292,12 @@ export function EquityCurveCard() {
           )}
 
           {/* Time-range tabs */}
-          <div className="flex gap-1">
+          <div className="flex gap-1" role="group" aria-label="Time range">
             {RANGES.map((r) => (
               <button
                 key={r.key}
+                type="button"
+                aria-pressed={range === r.key}
                 onClick={() => setRange(r.key)}
                 className={clsx(
                   'px-2 py-0.5 text-xs rounded-md transition-colors',
@@ -329,11 +333,18 @@ export function EquityCurveCard() {
           </div>
         )}
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center">
+          <div role="alert" className="absolute inset-0 flex items-center justify-center">
             <p className="text-sm text-loss">Couldn&apos;t load the curve.</p>
           </div>
         )}
-        <div ref={chartContainerRef} className="h-full w-full" />
+        <div
+          ref={chartContainerRef}
+          className="h-full w-full"
+          role="img"
+          aria-label={`${mode === 'return' ? 'Return' : 'Account value'} over ${range}, ${bucketLabel}${
+            headlinePct != null ? `: ${formatSignedPct(headlinePct)}` : ''
+          }`}
+        />
       </div>
     </div>
   );

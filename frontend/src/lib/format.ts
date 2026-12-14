@@ -143,6 +143,9 @@ export function formatDate(
     style === 'short'
       ? { month: 'short', day: 'numeric' }
       : { month: 'short', day: 'numeric', year: 'numeric' };
+  // A bare YYYY-MM-DD is a calendar day, parsed as UTC midnight. Printing it in the
+  // viewer's zone would show the day before for everyone west of Greenwich.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) options.timeZone = 'UTC';
   return d.toLocaleDateString('en-US', options);
 }
 
