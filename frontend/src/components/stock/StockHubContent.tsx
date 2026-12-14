@@ -15,6 +15,8 @@ import { OpenBBInsightsPanel } from './OpenBBInsightsPanel';
 import { TradesPanel } from './TradesPanel';
 import { ProfilePanel } from './ProfilePanel';
 import { AnalysisPanel } from './AnalysisPanel';
+import { VitalsPanel } from '@/components/vitals/VitalsPanel';
+import { useVitals } from '@/lib/vitals/useVitals';
 import {
   ArrowPathIcon,
   ChartBarIcon,
@@ -185,6 +187,8 @@ export function StockHubContent({ ticker }: StockHubContentProps) {
   const [refreshKey, setRefreshKey] = useState(0);
   const [chartProvider, setChartProvider] = useState<ChartProvider>('tradingview');
   const [moreStatsOpen, setMoreStatsOpen] = useState(false);
+  const [vitalsOpen, setVitalsOpen] = useState(false);
+  const vitals = useVitals(ticker, vitalsOpen);
 
   // null until the breakpoint is known (SSR / first paint) — we render a
   // skeleton then, so only ONE layout ever mounts its data components.
@@ -300,6 +304,23 @@ export function StockHubContent({ ticker }: StockHubContentProps) {
               <Suspense fallback={<CardSkeleton lines={5} />}>
                 <FundamentalsCard ticker={ticker} key={`fundamentals-${refreshKey}`} />
               </Suspense>
+            </div>
+          )}
+        </div>
+
+        {/* Vitals: trend, stretch, volume and pattern tags from daily bars (fetched when opened) */}
+        <div className="border-t border-border/40">
+          <button
+            onClick={() => setVitalsOpen((o) => !o)}
+            aria-expanded={vitalsOpen}
+            className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-foreground-muted hover:text-foreground hover:bg-background-hover/50 transition-colors"
+          >
+            <span className="uppercase tracking-wider">Vitals</span>
+            {vitalsOpen ? <ChevronUpIcon className="w-3.5 h-3.5" /> : <ChevronDownIcon className="w-3.5 h-3.5" />}
+          </button>
+          {vitalsOpen && (
+            <div className="px-4 pb-4">
+              <VitalsPanel vitals={vitals.data} isLoading={vitals.isLoading} error={vitals.error} />
             </div>
           )}
         </div>
