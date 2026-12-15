@@ -6,7 +6,7 @@ import {
   BanknotesIcon,
   ChatBubbleLeftIcon,
 } from '@heroicons/react/24/outline';
-import { formatNumber, formatCompact, formatMoney, formatSignedPct } from '@/lib/format';
+import { formatDate, formatNumber, formatCompact, formatMoney, formatSignedPct } from '@/lib/format';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { pnlTextColor, trendDirection } from '@/lib/colors';
 import type { StockProfileCurrent } from '@/types/api';
@@ -143,7 +143,7 @@ export function StockMetrics({ ticker }: StockMetricsProps) {
             <MetricRow label="Avg Order" value={formatMoney(data.avgOrderSize)} />
           )}
           {data.firstTradeDate && (
-            <MetricRow label="First Trade" value={new Date(data.firstTradeDate).toLocaleDateString()} />
+            <MetricRow label="First Trade" value={formatDate(data.firstTradeDate)} />
           )}
         </div>
       )}

@@ -27,7 +27,9 @@ function Mark({ verdict }: { verdict: string }) {
       ? ['bg-[rgba(70,199,174,.18)] text-story-buy', '✓', 'Right']
       : verdict === 'wrong'
         ? ['bg-[rgba(238,123,99,.18)] text-story-sell', '✗', 'Wrong']
-        : ['bg-[rgba(143,153,174,.18)] text-story-muted', '–', 'Not scored either way'];
+        : verdict === 'pending'
+          ? ['bg-[rgba(143,153,174,.18)] text-story-muted', '…', 'Not scored yet']
+          : ['bg-[rgba(143,153,174,.18)] text-story-muted', '–', 'Not scored either way'];
   return (
     <span
       role="img"

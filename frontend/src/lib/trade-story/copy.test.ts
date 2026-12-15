@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StoryLot, StoryNote, StoryTrade } from "@/types/api";
-import { dayCount, etLabel, legend, money, pct, refPhrase, subline } from "./copy";
+import { dayCount, etDate, etLabel, etMonthDay, legend, money, pct, refPhrase, subline } from "./copy";
 
 function trade(over: Partial<StoryTrade>): StoryTrade {
   return {
@@ -126,5 +126,22 @@ describe("subline", () => {
     );
     const two = sell({ lots: [lot, { ...lot, buyDate: "2025-06-01" }], usd: null });
     expect(subline(two, null, false, "RKLB")).toMatch(/^Closing 2 buys, the first on May 8, 2025\./);
+  });
+});
+
+describe("pct, money and Eastern labels on bad input", () => {
+  it("never prints a negative zero", () => {
+    expect(pct(-0.0001)).toBe("+0.0%");
+    expect(pct(-0.0004, 1)).toBe("+0.0%");
+  });
+  it("shows a dash for NaN and Infinity", () => {
+    expect(pct(NaN)).toBe("—");
+    expect(pct(Infinity)).toBe("—");
+    expect(money(NaN)).toBe("—");
+  });
+  it("does not throw on an invalid timestamp", () => {
+    expect(etLabel("not a date")).toBe("—");
+    expect(etMonthDay("")).toBe("—");
+    expect(etDate("nope")).toBe("");
   });
 });

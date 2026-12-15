@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     const limit = searchParams.get('limit') || '10';
 
     const response = await backendFetch(
-      `/stocks/${seg(ticker.toUpperCase())}/news?limit=${limit}`,
+      `/stocks/${seg(ticker.toUpperCase())}/news?limit=${encodeURIComponent(limit)}`,
       { cache: 'no-store' }
     );
 

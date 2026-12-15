@@ -8,7 +8,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { StarIcon as StarIconSolid } from '@heroicons/react/24/solid';
 import type { StockProfileCurrent } from '@/types/api';
-import { formatMoney, formatSignedMoney, formatPercent } from '@/lib/format';
+import { formatPrice, formatSignedMoney, formatPercent } from '@/lib/format';
 import { pnlTextColor, trendDirection, FAVORITE_COLOR } from '@/lib/colors';
 import { COMPANY_NAMES } from '@/lib/mappers';
 import { TimeRangeTabs } from '@/components/ui/TimeRangeTabs';
@@ -81,7 +81,7 @@ export function RobinhoodStockHeader({
 
           {/* Big price */}
           <p className="text-4xl font-bold font-mono tracking-tight mt-1">
-            {formatMoney(price)}
+            {formatPrice(price)}
           </p>
 
           {/* Change line */}

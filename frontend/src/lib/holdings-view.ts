@@ -10,7 +10,7 @@
 
 import type { Position, PortfolioSummary } from '@/types/api';
 import { COMPANY_NAMES, type UiPosition } from '@/lib/mappers';
-import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format';
+import { formatNumber, formatPercent, formatPrice, formatQuantity } from '@/lib/format';
 import { isHidden, signOf } from '@/lib/guest-view';
 
 // ---------------------------------------------------------------------------
@@ -110,8 +110,8 @@ export function toHoldingRow(p: Position): HoldingRow {
     dayText: formatPercent(dayPct, 2, { showSign: true }),
     plShortText: shortPercentText(plPct),
     dayShortText: shortPercentText(dayPct),
-    avgCostText: formatMoney(num(p.averageBuyPrice)),
-    priceText: formatMoney(num(p.currentPrice)),
+    avgCostText: formatPrice(num(p.averageBuyPrice)),
+    priceText: formatPrice(num(p.currentPrice)),
     quantityText: quantity === null ? null : formatQuantity(quantity),
   };
 }
@@ -173,8 +173,8 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
     dayText: dayIsDash ? '—' : formatPercent(dayPct, 2, { showSign: true }),
     plShortText: shortPercentText(plPct),
     dayShortText: dayIsDash ? '—' : shortPercentText(dayPct),
-    avgCostText: formatMoney(num(p.averageCost)),
-    priceText: formatMoney(num(p.currentPrice)),
+    avgCostText: formatPrice(num(p.averageCost)),
+    priceText: formatPrice(num(p.currentPrice)),
     quantityText: quantity === null ? null : formatQuantity(quantity),
   };
 }

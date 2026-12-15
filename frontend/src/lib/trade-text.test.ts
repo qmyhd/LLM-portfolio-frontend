@@ -228,3 +228,33 @@ describe("orderQtyText", () => {
     }
   });
 });
+
+describe("orderQtyText float noise", () => {
+  it("strips floating-point noise from fractional quantities", () => {
+    expect(orderQtyText({ status: "filled", quantity: 1.7226000000001, filledQuantity: 1.7226 })).toBe("1.7226");
+    expect(orderQtyText({ status: "pending", quantity: 2.5, filledQuantity: 0.30000000000000004 })).toBe("0.3/2.5");
+  });
+});
+
+describe("orderQtyText sub-cent crypto and separators", () => {
+  it("never prints a real fraction as 0", () => {
+    expect(orderQtyText({ status: "filled", quantity: 0.00002, filledQuantity: 0.00002 })).toBe("0.00002");
+    expect(orderQtyText({ status: "pending", quantity: 0.00002, filledQuantity: 0 })).toBe("0/0.00002");
+  });
+  it("keeps thousands separators in filled quantities (intended)", () => {
+    expect(orderQtyText({ status: "filled", quantity: 12345, filledQuantity: 12345 })).toBe("12,345");
+    expect(orderQtyText({ status: "filled", quantity: 1234.5, filledQuantity: 1234.5 })).toBe("1,234.5");
+  });
+});
+
+describe("tradeLine tiny price", () => {
+  it("does not print a nonzero price as $0.00", () => {
+    expect(tradeLine(trade({ type: "BUY", units: 1000000, price: 0.00000891 }))).toContain("@ $0.00000891");
+  });
+});
+
+describe("tradeTone rounding", () => {
+  it("a sell that prints 0.00% is neutral", () => {
+    expect(tradeTone(trade({ type: "SELL", realizedPnlPct: -0.001 }))).toBe("flat");
+  });
+});

@@ -16,13 +16,14 @@ import { BucketEmptyState } from './BucketEmptyState';
  * Body of the /portfolio landing page.
  *
  * Branches on whether the active bucket has any positions:
- * - 0 positions in a non-default bucket: renders a single friendly empty
+ * - 0 positions in a non-default bucket (a failed or unanswered fetch is not
+ *   "empty"; the widgets show their own error then): renders a single friendly empty
  *   state, hiding the equity curve / trade recap / movers / holdings
  *   grid that would otherwise stack four "No data" cards together.
  * - Otherwise: renders the normal widget grid.
  */
 export function PortfolioBody() {
-  const { data, isLoading } = usePortfolio();
+  const { data, error, isLoading } = usePortfolio();
   const bucket = useBucket();
 
   // Only show the consolidated empty state when the user has explicitly
@@ -31,6 +32,8 @@ export function PortfolioBody() {
   // for users mid-onboarding.
   const isEmptyBucket =
     !isLoading
+    && !error
+    && data !== undefined
     && bucket !== null
     && (data?.positions?.length ?? 0) === 0;
 

@@ -23,12 +23,16 @@ export function ReviewBox({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // load the saved review whenever the trade (or its saved copy) changes
+  // Load the saved review when the trade changes or a newer copy arrives. Keyed on
+  // updatedAt, not the object: SWR hands back a new object after every save, which
+  // would clear the "Saved" message the moment it appears.
+  const savedAt = review?.updatedAt ?? null;
   useEffect(() => {
     setTags((review?.tags ?? []).filter((t): t is ReviewTag => (REVIEW_TAGS as readonly string[]).includes(t)));
     setNotes(review?.notes ?? '');
     setMsg(null);
-  }, [orderId, review]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- review is read only when orderId or savedAt changes
+  }, [orderId, savedAt]);
 
   const toggle = (t: ReviewTag) => setTags((cur) => (cur.includes(t) ? cur.filter((x) => x !== t) : [...cur, t]));
 

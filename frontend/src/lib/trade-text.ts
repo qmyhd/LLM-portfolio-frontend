@@ -6,7 +6,7 @@
  */
 
 import type { EnrichedTrade } from "@/types/api";
-import { formatMoney, formatNumber } from "@/lib/format";
+import { formatMoney, formatNumber, formatPrice, formatQuantity } from "@/lib/format";
 import { isHidden, pctOr, signOf } from "@/lib/guest-view";
 
 function trimZeros(fixed: string): string {
@@ -41,7 +41,7 @@ export function tradePctLabel(tradePct: number | null | undefined): string | nul
 export function tradeLine(trade: EnrichedTrade): string {
   const type = trade.type.toUpperCase();
   const price =
-    !isHidden(trade.price) && trade.price > 0 ? `@ ${formatMoney(trade.price)}` : null;
+    !isHidden(trade.price) && trade.price > 0 ? `@ ${formatPrice(trade.price)}` : null;
 
   if (type === "DIVIDEND") {
     return isHidden(trade.amount)
@@ -79,9 +79,9 @@ export function orderQtyText(order: {
   quantity: number | null;
   filledQuantity: number | null;
 }): string {
-  if (order.status === "filled") return order.quantity === null ? "—" : String(order.quantity);
+  if (order.status === "filled") return formatQuantity(order.quantity);
   if (order.quantity === null || order.filledQuantity === null) return "—";
-  return `${order.filledQuantity}/${order.quantity}`;
+  return `${formatQuantity(order.filledQuantity)}/${formatQuantity(order.quantity)}`;
 }
 
 /** Colour of a trade. Only a SELL has one, from its realized percent. */

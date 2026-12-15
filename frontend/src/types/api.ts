@@ -229,7 +229,7 @@ export interface PriceLevel {
 }
 
 export interface StockIdea {
-  id: number;
+  id: string; // the backend sends the uuid as a string
   messageId: string;
   primarySymbol: string;
   symbols: string[];
