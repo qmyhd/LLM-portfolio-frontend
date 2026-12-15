@@ -43,7 +43,7 @@ function data(over: Partial<SentimentData> = {}): SentimentData {
     score: 24.4,
     scoreLabel: 'Bullish',
     evidenceWeight: 6.2,
-    halfLifeDays: 7,
+    halfLifeDays: 14,
     change7d: 3.6,
     change30d: -12.2,
     mine: side,
