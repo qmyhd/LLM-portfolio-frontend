@@ -1,7 +1,7 @@
 ---
 version: 0.1-draft
 name: LLM-portfolio
-description: A private trading-research dashboard. Dark, quiet, number-first. Reads like a terminal, edited like a journal. Default is Direction A (Refined Terminal); B, C and D are theme overrides of the same tokens (see /lab).
+description: A private trading-research dashboard. Dark, quiet, number-first. Reads like a terminal, edited like a journal. Default is Direction A (Refined Terminal); B, C and D are theme overrides of the same tokens.
 colors:
   bg: "#0b0d10"
   panel: "#12151a"
@@ -47,7 +47,7 @@ components:
 ## Overview
 A research notebook that happens to have a live chart in it. The user reads dozens of numbers a session, so the system optimises for scan speed: monospace tabular figures for every number, one accent colour, hairlines instead of shadows, and colour reserved for meaning (gain, loss, caution). Everything else is greys. Guests and family see percentages only; layouts must hold up when dollar figures are hidden.
 
-Four directions are prototyped at `/lab` (owner-only) with the same three screens. This file documents Direction A, the base. Each other direction is a variable override (see "Themes").
+Four directions were mocked up with the same three screens (the mockups are kept outside this repo). This file documents Direction A, the base. Each other direction is a variable override (see "Themes").
 
 ## Colors
 ### Surfaces
@@ -150,7 +150,7 @@ Don't:
 Breakpoints 700 / 900. At 900 the indicator rail drops under the chart; at 700 the table hides secondary columns (names), ideas stack. Touch targets at least 36px tall on mobile.
 
 ## Iteration guide
-1. Change a token here first, then in `src/components/lab/lab.css`, then the app (via the theme flag).
+1. Change a token here first, then in the app (via the theme flag).
 2. New components reference tokens, not hex.
 3. Check every new view in grayscale and at 360px.
 
