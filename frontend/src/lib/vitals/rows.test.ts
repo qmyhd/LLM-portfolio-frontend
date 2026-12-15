@@ -78,6 +78,9 @@ describe('vitals rows', () => {
     const r = rows(base).loc;
     expect(r.label).toBe("Close in day's range");
     expect(r.value).toBe('68% of the way up');
+    for (const closeLocation of [0, 0.2, 0.5, 0.8, 1]) {
+      expect(rows({ ...base, volume: { ...base.volume!, closeLocation } }).loc).toMatchObject({ tone: 'neutral', marker: '' });
+    }
     expect(r.note).toContain('weighted by volume');
     expect(JSON.stringify(buildGroups(base))).not.toMatch(/buying|selling/i);
   });
