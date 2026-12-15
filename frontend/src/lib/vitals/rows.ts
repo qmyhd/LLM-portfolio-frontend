@@ -98,7 +98,7 @@ export function buildGroups(v: Vitals): Group[] {
   }
   if (v.volume?.closeLocation != null) {
     const x = v.volume.closeLocation;
-    vol.push(row('loc', "Close in day's range", `${pct(x, 0)} of the way up`, x >= 0.55 ? 'good' : x <= 0.45 ? 'bad' : 'neutral', x >= 0.55 ? '▲' : '',
+    vol.push(row('loc', "Close in day's range", `${pct(x, 0)} of the way up`, 'neutral', '',
       'Average of 20 sessions, weighted by volume. 0% = closed at the low, 100% = at the high.'));
   }
   if (v.volume?.today != null) vol.push(row('vol', 'Volume', `Last session ${compact(v.volume.today)} · Avg ${compact(v.volume.avg)}`));
