@@ -3,7 +3,7 @@
  * the distribution bar and the text equivalent read by screen readers.
  *
  * The score is -100 (all bearish) .. +100 (all bullish), recency-weighted with a
- * 7-day half-life on the backend (src/analysis/sentiment_score.py).
+ * 14-day half-life on the backend (src/analysis/sentiment_score.py).
  */
 
 import type { SentimentData, SentimentSide } from '@/hooks/useSentiment';
