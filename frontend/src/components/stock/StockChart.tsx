@@ -12,6 +12,7 @@ import {
   ArrowDownIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
+import { disposeHandle, makeChartHandle, setMarkersIfLive, type ChartHandle } from '@/lib/chart-handle';
 import type { OHLCVSeries, OHLCVBar, ChartOrder } from '@/types/api';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
@@ -124,7 +125,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
   latest.current = { series, story, stats, ticker, router, onOrderSelect };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [api, setApi] = useState<{ chart: any; candle: any } | null>(null);
+  const [api, setApi] = useState<ChartHandle | null>(null);
 
   // Build the chart (once per series)
   useEffect(() => {
@@ -133,6 +134,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let chart: any;
     let ro: ResizeObserver | null = null;
+    let handle: ChartHandle | null = null;
     let cancelled = false;
 
     const init = async () => {
@@ -277,7 +279,8 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
       });
       ro.observe(chartContainerRef.current);
 
-      setApi({ chart, candle: candleSeries });
+      handle = makeChartHandle(chart, candleSeries);
+      setApi(handle);
 
       // ---- Fade-in animation (Anime.js) ----
       if (!prefersReducedMotion()) {
@@ -302,6 +305,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
     return () => {
       cancelled = true;
+      if (handle) disposeHandle(handle);
       ro?.disconnect();
       chart?.remove();
       setApi(null);
@@ -311,7 +315,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
   // Order and note markers, and the owner's level lines. Re-applied on a toggle
   // or when the story lands, without rebuilding the chart.
   useEffect(() => {
-    if (!api || !series?.data?.length) return;
+    if (!api || api.disposed || !series?.data?.length) return; // a removed chart is rebuilt, then this runs again
     const { candle } = api;
 
     // ---- Order and note markers (one sorted list) ----
@@ -353,7 +357,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
       });
     }
     markers.sort((a, b) => a.time - b.time);
-    candle.setMarkers(markers);
+    setMarkersIfLive(api, markers);
 
     // ---- Owner's levels from the latest scored note (off by default) ----
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
