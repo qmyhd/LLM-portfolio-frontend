@@ -8,7 +8,7 @@ import { usePortfolio } from '@/hooks';
 import { useBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
 import type { Position } from '@/types/api';
-import { formatMoney, formatSignedPct } from '@/lib/format';
+import { formatPrice, formatSignedPct } from '@/lib/format';
 import { pnlTextColor, pnlBgColor } from '@/lib/colors';
 import { COMPANY_NAMES } from '@/lib/mappers';
 import { CardSpotlight } from '@/components/ui/CardSpotlight';
@@ -224,7 +224,7 @@ export function DailyMoversTable() {
 
                   {/* Price */}
                   <td className="px-3 py-2.5 text-right font-mono tabular-nums text-sm">
-                    {formatMoney(position.currentPrice)}
+                    {formatPrice(position.currentPrice)}
                   </td>
 
                   {/* Day % */}

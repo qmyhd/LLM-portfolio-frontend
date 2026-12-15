@@ -8,7 +8,7 @@
  */
 
 import type { ChartOrder, Position, StockProfileCurrent } from '@/types/api';
-import { formatMoney, formatNumber, formatPercent, formatQuantity } from '@/lib/format';
+import { formatNumber, formatPercent, formatPrice, formatQuantity } from '@/lib/format';
 import { isHidden, signOf } from '@/lib/guest-view';
 import { guestWeightText, type Sign } from '@/lib/holdings-view';
 
@@ -120,7 +120,7 @@ function ownerModel(
     sharesText: hideSizes ? null : totalShares > 0 ? formatQuantity(totalShares) : '—',
     todayText: dayPct != null ? formatPercent(dayPct, 2, { showSign: true }) : '—',
     todaySign: signOf(dayPct),
-    avgCostText: formatMoney(weightedAvgCost),
+    avgCostText: formatPrice(weightedAvgCost),
     weightText: diversity != null ? guestWeightText(diversity) : '—',
     weightKnown: diversity != null,
     accounts:
@@ -153,7 +153,7 @@ function hiddenModel(positions: Position[], profile: CardProfile | null | undefi
     sharesText: null,
     todayText: formatPercent(dayPct, 2, { showSign: true }),
     todaySign: signOf(dayPct),
-    avgCostText: formatMoney(avgCost),
+    avgCostText: formatPrice(avgCost),
     weightText: guestWeightText(weightPct),
     weightKnown: weightPct !== null,
     accounts: [],

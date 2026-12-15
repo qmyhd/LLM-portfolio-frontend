@@ -91,3 +91,13 @@ describe("pctOr zero handling", () => {
     expect(pctOr(-0.04)).toBe("-0.04%");
   });
 });
+
+describe("signOf agrees with pctOr", () => {
+  it("a value that prints as 0.00% is flat, never red or green", () => {
+    expect(pctOr(-0.001)).toBe("0.00%");
+    expect(signOf(-0.001)).toBe("flat");
+    expect(signOf(0.004)).toBe("flat");
+    expect(signOf(-0.005)).toBe("down");
+    expect(signOf(0.01)).toBe("up");
+  });
+});

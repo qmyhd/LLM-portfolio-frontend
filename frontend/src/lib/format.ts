@@ -234,5 +234,31 @@ export function formatQuantity(
   if (Number.isInteger(v)) return v === 0 ? '0' : v.toLocaleString(US);
   // Round to 4 decimals to strip IEEE 754 noise, then remove trailing zeros
   const r = parseFloat(v.toFixed(4));
-  return r === 0 ? '0' : r.toString();
+  if (r !== 0) return r.toLocaleString(US, { maximumFractionDigits: 4 });
+  // A real quantity that rounds to 0.0000 (sub-cent crypto) keeps its significant digits.
+  const decimals = Math.min(12, -Math.floor(Math.log10(Math.abs(v))) + 3);
+  const text = parseFloat(v.toFixed(decimals)).toLocaleString(US, { maximumFractionDigits: decimals });
+  return text === '0' || text === '-0' ? 'under 0.0001' : text;
+}
+
+/**
+ * Format a per-share price. Like `formatMoney`, but a nonzero price under one
+ * cent keeps significant digits instead of printing "$0.00".
+ * `formatPrice(0.00000891)` → `"$0.00000891"`
+ */
+export function formatPrice(
+  n: number | null | undefined,
+  opts?: { placeholder?: string },
+): string {
+  const placeholder = opts?.placeholder ?? '—';
+  if (n == null || Number.isNaN(n)) return placeholder;
+  const v = safe(n);
+  const abs = Math.abs(v);
+  if (abs === 0 || abs >= 0.01) return formatMoney(v, opts);
+  const decimals = Math.min(12, -Math.floor(Math.log10(abs)) + 2); // three significant digits
+  const body = parseFloat(abs.toFixed(decimals)).toLocaleString(US, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: decimals,
+  });
+  return `${v < 0 ? '-' : ''}$${body}`;
 }

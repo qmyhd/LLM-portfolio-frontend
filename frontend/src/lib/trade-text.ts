@@ -6,7 +6,7 @@
  */
 
 import type { EnrichedTrade } from "@/types/api";
-import { formatMoney, formatNumber, formatQuantity } from "@/lib/format";
+import { formatMoney, formatNumber, formatPrice, formatQuantity } from "@/lib/format";
 import { isHidden, pctOr, signOf } from "@/lib/guest-view";
 
 function trimZeros(fixed: string): string {
@@ -41,7 +41,7 @@ export function tradePctLabel(tradePct: number | null | undefined): string | nul
 export function tradeLine(trade: EnrichedTrade): string {
   const type = trade.type.toUpperCase();
   const price =
-    !isHidden(trade.price) && trade.price > 0 ? `@ ${formatMoney(trade.price)}` : null;
+    !isHidden(trade.price) && trade.price > 0 ? `@ ${formatPrice(trade.price)}` : null;
 
   if (type === "DIVIDEND") {
     return isHidden(trade.amount)

@@ -14,7 +14,7 @@ import { Sidebar } from '@/components/layout/Sidebar';
 import { TopBar } from '@/components/layout/TopBar';
 import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
 import { toUiOrder } from '@/lib/mappers';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatPrice } from '@/lib/format';
 import { useOrders } from '@/hooks/useOrders';
 import { useBucket } from '@/contexts/BucketContext';
 import { usePrivacy } from '@/hooks/usePrivacy';
@@ -164,7 +164,7 @@ export default function OrdersPage() {
                 {formatDate(order.createdAt)} · <span className="capitalize">{order.type.replace('_', ' ')}</span>
               </p>
               <p className="text-sm font-mono">
-                {formatMoney(order.price)}
+                {formatPrice(order.price)}
                 {showQty ? (
                   <span className="text-foreground-muted">
                     {' '}· {orderQtyText(order)} · {formatMoney(order.totalValue)}
@@ -277,7 +277,7 @@ export default function OrdersPage() {
                       </td>
                     )}
                     <td className="px-4 py-3 text-right font-mono text-sm">
-                      {formatMoney(order.price)}
+                      {formatPrice(order.price)}
                     </td>
                     {showQty ? (
                       <td className="px-4 py-3 text-right font-mono text-sm font-medium">

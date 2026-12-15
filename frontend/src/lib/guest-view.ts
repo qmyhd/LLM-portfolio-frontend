@@ -18,10 +18,12 @@ export function pctOr(v: number | null | undefined, fallback = "—"): string {
   return `${(r === 0 ? 0 : r).toFixed(2)}%`; // never "-0.00%"
 }
 
-/** Direction of a percentage change. Hidden is flat. Never derive it from dollars. */
+/** Direction of a percentage change, from the value rounded to two decimals. Hidden is flat. Never derive it from dollars. */
 export function signOf(pct: number | null | undefined): "up" | "down" | "flat" {
-  if (isHidden(pct) || !Number.isFinite(pct) || pct === 0) return "flat";
-  return pct > 0 ? "up" : "down";
+  if (isHidden(pct) || !Number.isFinite(pct)) return "flat";
+  const r = Number(pct.toFixed(2)); // the sign of what pctOr prints, so -0.001 ("0.00%") is flat
+  if (r === 0) return "flat";
+  return r > 0 ? "up" : "down";
 }
 
 /**

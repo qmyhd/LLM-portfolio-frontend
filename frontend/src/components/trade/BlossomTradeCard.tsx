@@ -2,7 +2,7 @@
 
 import { clsx } from 'clsx';
 import Link from 'next/link';
-import { formatMoney, formatDate, formatPercent } from '@/lib/format';
+import { formatMoney, formatPrice, formatDate, formatPercent } from '@/lib/format';
 import { isHidden } from '@/lib/guest-view';
 import { tradeLine, tradeTone } from '@/lib/trade-text';
 import { pnlTextColor } from '@/lib/colors';
@@ -203,7 +203,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
               <div className="bg-background-tertiary/50 rounded-lg px-3 py-2">
                 <p className="text-2xs text-foreground-subtle">Avg Cost</p>
                 <p className="text-sm font-mono font-medium text-foreground">
-                  {trade.avgCost != null ? formatMoney(trade.avgCost) : '\u2014'}
+                  {trade.avgCost != null ? formatPrice(trade.avgCost) : '\u2014'}
                 </p>
               </div>
               {/* Portfolio % */}

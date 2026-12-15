@@ -5,6 +5,7 @@ import {
   formatMoney,
   formatNumber,
   formatPercent,
+  formatPrice,
   formatQuantity,
   formatSignedMoney,
   formatSignedPct,
@@ -74,5 +75,41 @@ describe("formatDate calendar days", () => {
   it("does not shift a bare date by the viewer's zone", () => {
     expect(formatDate("2026-03-15")).toBe("Mar 15, 2026");
     expect(formatDate("2026-03-01", "short")).toBe("Mar 1");
+  });
+});
+
+describe("formatQuantity never prints a real quantity as 0", () => {
+  it("keeps significant digits for sub-0.0001 crypto sizes", () => {
+    expect(formatQuantity(0.00002)).toBe("0.00002");
+    expect(formatQuantity(-0.00002)).toBe("-0.00002");
+    expect(formatQuantity(0.000000123)).toBe("0.000000123");
+    expect(formatQuantity(0.00004999)).not.toBe("0");
+  });
+  it("still prints a true zero and normal sizes as before", () => {
+    expect(formatQuantity(0)).toBe("0");
+    expect(formatQuantity(1.7226000000001)).toBe("1.7226");
+    expect(formatQuantity(0.5)).toBe("0.5");
+  });
+  it("uses thousands separators for fractional sizes too", () => {
+    expect(formatQuantity(1234.5)).toBe("1,234.5");
+  });
+});
+
+describe("formatPrice", () => {
+  it("is formatMoney for ordinary prices", () => {
+    expect(formatPrice(150.255)).toBe(formatMoney(150.255));
+    expect(formatPrice(0.01)).toBe("$0.01");
+    expect(formatPrice(1234.5)).toBe("$1,234.50");
+    expect(formatPrice(0)).toBe("$0.00");
+  });
+  it("shows significant digits for a price under one cent", () => {
+    expect(formatPrice(0.00000891)).toBe("$0.00000891");
+    expect(formatPrice(0.00002)).toBe("$0.00002");
+    expect(formatPrice(0.0049)).toBe("$0.0049");
+    expect(formatPrice(0.00000891)).not.toBe("$0.00");
+  });
+  it("shows a placeholder for null and NaN", () => {
+    expect(formatPrice(null)).toBe("—");
+    expect(formatPrice(NaN)).toBe("—");
   });
 });
