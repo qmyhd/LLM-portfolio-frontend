@@ -117,7 +117,7 @@ function TradingViewChartInner({
 }
 
 // Format symbol for TradingView — prefer backend-provided tvSymbol
-function formatSymbol(symbol: string, tvSymbol?: string): string {
+export function formatSymbol(symbol: string, tvSymbol?: string): string {
   // If backend provides a canonical TV symbol, use it directly
   if (tvSymbol) return tvSymbol;
 
@@ -129,6 +129,10 @@ function formatSymbol(symbol: string, tvSymbol?: string): string {
   if (cryptoSymbols.includes(cleanSymbol)) {
     return `CRYPTO:${cleanSymbol}USD`;
   }
+
+  // Same symbols as CRYPTO_IDENTITY in the backend's market_data_service.py
+  const coinPairs: Record<string, string> = { HYPE: 'KUCOIN:HYPEUSDT', LTC: 'COINBASE:LTCUSD', UNI: 'COINBASE:UNIUSD' };
+  if (Object.hasOwn(coinPairs, cleanSymbol)) return coinPairs[cleanSymbol];
 
   // Default to auto-detection (TradingView will figure it out)
   return cleanSymbol;
