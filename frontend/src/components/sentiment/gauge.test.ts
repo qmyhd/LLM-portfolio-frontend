@@ -1,4 +1,7 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { SentimentGauge } from './SentimentGauge';
 import type { SentimentData } from '@/hooks/useSentiment';
 import {
   CX,
@@ -10,10 +13,13 @@ import {
   describeSentiment,
   distribution,
   formatScore,
+  latestNoteAt,
   polar,
+  retryLabel,
   scoreToAngle,
   scoreTone,
   trendArrow,
+  visibleSides,
 } from './gauge';
 
 const side = { score: null, label: 'No data', evidenceWeight: 0, ideaCount: 0 };
@@ -90,7 +96,7 @@ describe('labels', () => {
 
   it('tones follow the ±15 neutral band', () => {
     expect(scoreTone(15)).toBe('bullish');
-    expect(scoreTone(14.9)).toBe('neutral');
+    expect(scoreTone(14.4)).toBe('neutral');
     expect(scoreTone(-15)).toBe('bearish');
     expect(scoreTone(null)).toBe('neutral');
   });
@@ -130,5 +136,48 @@ describe('text equivalent', () => {
   it('flags stale data and handles no data', () => {
     expect(describeSentiment(data({ stale: true }))).toContain('No new notes in the last week.');
     expect(describeSentiment(data({ ticker: 'NVDA', score: null }))).toBe('NVDA: no sentiment data in the last 30d.');
+  });
+});
+
+describe('label and tone follow the printed (rounded) score', () => {
+  it('49.6 prints +50; 14.6 prints +15 and reads bullish (the backend labels the same rounded value)', () => {
+    expect(formatScore(49.6)).toBe('+50');
+    expect(scoreTone(14.6)).toBe('bullish');
+    expect(scoreTone(14.4)).toBe('neutral');
+    expect(scoreTone(-14.6)).toBe('bearish');
+    expect(scoreTone(-14.4)).toBe('neutral');
+  });
+});
+
+describe('author sides', () => {
+  it('hides a side with no ideas in the window', () => {
+    const mine = { score: 6.6, label: 'Neutral', evidenceWeight: 40, ideaCount: 12 };
+    expect(visibleSides(data({ mine })).map((s) => s.who)).toEqual(['Your notes']);
+    expect(visibleSides(data())).toEqual([]);
+    const others = { score: -20, label: 'Bearish', evidenceWeight: 2, ideaCount: 3 };
+    expect(visibleSides(data({ mine, others })).map((s) => s.who)).toEqual(['Your notes', 'Others']);
+  });
+});
+
+describe('as-of chip', () => {
+  it('shows the newest note time, not when the data was fetched', () => {
+    expect(latestNoteAt(data())).toBe('2026-12-13T12:00:00+00:00');
+    expect(latestNoteAt(data({ lastMentionedAt: null }))).toBeNull();
+  });
+});
+
+describe('retry feedback', () => {
+  it('says so while the retry is in flight', () => {
+    expect(retryLabel(false)).toBe('Try again');
+    expect(retryLabel(true)).toBe('Retrying…');
+  });
+});
+
+describe('gauge svg', () => {
+  it('is decorative: the card carries one text equivalent, so it is not announced twice', () => {
+    const html = renderToStaticMarkup(createElement(SentimentGauge, { score: 24 }));
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain('role="img"');
+    expect(html).not.toContain('aria-label');
   });
 });

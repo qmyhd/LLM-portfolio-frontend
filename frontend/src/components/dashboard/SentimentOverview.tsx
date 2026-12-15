@@ -8,8 +8,11 @@ import {
   describeSentiment,
   distribution,
   formatScore,
+  latestNoteAt,
+  retryLabel,
   scoreTone,
   trendArrow,
+  visibleSides,
   type Tone,
 } from '@/components/sentiment/gauge';
 import { useSentiment, type SentimentData, type SentimentSide } from '@/hooks/useSentiment';
@@ -77,6 +80,7 @@ function Body({ d }: { d: SentimentData }) {
   const segments = distribution(d);
   const total = segments.reduce((s, x) => s + x.count, 0);
   const description = describeSentiment(d);
+  const sides = visibleSides(d);
   const allScope = d.ticker === 'ALL';
 
   return (
@@ -85,12 +89,8 @@ function Body({ d }: { d: SentimentData }) {
 
       {/* Gauge + readout */}
       <div className="flex flex-col items-center">
-        <SentimentGauge
-          score={d.score}
-          lowEvidence={lowEvidence}
-          description={`Sentiment gauge: ${formatScore(d.score)} on a scale of minus 100 to plus 100, ${d.scoreLabel.toLowerCase()}`}
-        />
-        <div className="-mt-3 text-center">
+        <SentimentGauge score={d.score} lowEvidence={lowEvidence} />
+        <div className="-mt-3 text-center" aria-hidden="true">
           <div className={clsx('text-3xl font-bold font-mono', TONE_TEXT[tone])}>{formatScore(d.score)}</div>
           <div className="text-sm text-foreground-muted">{d.scoreLabel}</div>
           <div className="mt-1 flex justify-center gap-3 text-2xs">
@@ -101,7 +101,7 @@ function Body({ d }: { d: SentimentData }) {
       </div>
 
       {/* What it is based on */}
-      <p className="text-2xs text-foreground-subtle text-center">
+      <p className="text-2xs text-foreground-subtle text-center" aria-hidden="true">
         Based on {d.messageCount} message{d.messageCount === 1 ? '' : 's'} ({d.totalMentions} idea
         {d.totalMentions === 1 ? '' : 's'}) in the last {d.window}. Recent notes count more (half-life{' '}
         {d.halfLifeDays} days).
@@ -114,8 +114,8 @@ function Body({ d }: { d: SentimentData }) {
 
       {/* Distribution: counts, all four directions, sums to 100% */}
       {total > 0 && (
-        <div>
-          <div className="flex h-2.5 rounded-full overflow-hidden bg-background-hover" aria-hidden="true">
+        <div aria-hidden="true">
+          <div className="flex h-2.5 rounded-full overflow-hidden bg-background-hover">
             {segments.map((s) =>
               s.count > 0 ? (
                 <div key={s.key} className={SEGMENT_BG[s.key]} style={{ width: `${s.pct}%` }} title={`${s.label}: ${s.count}`} />
@@ -135,10 +135,11 @@ function Body({ d }: { d: SentimentData }) {
       )}
 
       {/* Qais vs everyone else */}
-      {(d.mine.ideaCount > 0 || d.others.ideaCount > 0 || d.mine.score != null || d.others.score != null) && (
+      {sides.length > 0 && (
         <div className="space-y-1 border-t border-border pt-3">
-          <SideRow who="Your notes" side={d.mine} />
-          <SideRow who="Others" side={d.others} />
+          {sides.map((r) => (
+            <SideRow key={r.who} who={r.who} side={r.side} />
+          ))}
         </div>
       )}
 
@@ -183,7 +184,7 @@ interface SentimentOverviewProps {
 }
 
 export function SentimentOverview({ ticker, window = '30d' }: SentimentOverviewProps = {}) {
-  const { data, error, isLoading, refresh } = useSentiment(ticker, window);
+  const { data, error, isLoading, isValidating, refresh } = useSentiment(ticker, window);
 
   if (isLoading) return <SentimentSkeleton />;
 
@@ -194,9 +195,9 @@ export function SentimentOverview({ ticker, window = '30d' }: SentimentOverviewP
           Sentiment
           <span className="ml-2 text-xs font-normal text-foreground-subtle">{ticker || 'All notes'}</span>
         </h2>
-        {data?.asOf && (
-          <span className="text-2xs text-foreground-subtle" title={formatExactDateTime(data.asOf)}>
-            as of {formatTimeAgo(data.asOf)}
+        {data && latestNoteAt(data) && (
+          <span className="text-2xs text-foreground-subtle" title={formatExactDateTime(latestNoteAt(data))}>
+            latest note {formatTimeAgo(latestNoteAt(data))}
           </span>
         )}
       </div>
@@ -204,8 +205,13 @@ export function SentimentOverview({ ticker, window = '30d' }: SentimentOverviewP
       {error || !data ? (
         <div className="p-6 text-center text-sm text-foreground-muted">
           Sentiment is unavailable right now.{' '}
-          <button type="button" onClick={refresh} className="underline hover:text-foreground">
-            Try again
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={isValidating}
+            className="underline hover:text-foreground disabled:opacity-60 disabled:no-underline"
+          >
+            {retryLabel(isValidating)}
           </button>
         </div>
       ) : (

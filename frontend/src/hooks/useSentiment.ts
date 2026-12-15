@@ -75,7 +75,7 @@ export function useSentiment(ticker?: string, window = '30d') {
   const params = new URLSearchParams({ window });
   if (ticker) params.set('ticker', ticker);
 
-  const { data, error, isLoading, mutate } = useSWR<SentimentData>(
+  const { data, error, isLoading, isValidating, mutate } = useSWR<SentimentData>(
     `/api/sentiment?${params.toString()}`,
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 60000, errorRetryCount: 1 },
@@ -85,6 +85,8 @@ export function useSentiment(ticker?: string, window = '30d') {
     data,
     error,
     isLoading,
+    /** True while a (re)fetch is in flight, including a retry after an error. */
+    isValidating,
     refresh: () => mutate(),
   };
 }

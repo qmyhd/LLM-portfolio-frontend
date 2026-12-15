@@ -6,7 +6,7 @@
  * 7-day half-life on the backend (src/analysis/sentiment_score.py).
  */
 
-import type { SentimentData } from '@/hooks/useSentiment';
+import type { SentimentData, SentimentSide } from '@/hooks/useSentiment';
 
 export const CX = 100;
 export const CY = 100;
@@ -45,10 +45,12 @@ export function arcPath(fromScore: number, toScore: number, radius = R): string 
   return `M ${start.x} ${start.y} A ${radius} ${radius} 0 0 1 ${end.x} ${end.y}`;
 }
 
+/** Tone from the score as printed (rounded to a whole point), so "+15" is never grey. */
 export function scoreTone(score: number | null | undefined): Tone {
   if (score == null) return 'neutral';
-  if (score >= 15) return 'bullish';
-  if (score <= -15) return 'bearish';
+  const printed = Math.round(score);
+  if (printed >= 15) return 'bullish';
+  if (printed <= -15) return 'bearish';
   return 'neutral';
 }
 
@@ -110,4 +112,21 @@ export function describeSentiment(d: SentimentData): string {
   ];
   if (d.stale) parts.push('No new notes in the last week.');
   return parts.join(' ');
+}
+
+/** The Qais / everyone-else rows worth showing: a side with no ideas in the window is hidden. */
+export function visibleSides(d: Pick<SentimentData, 'mine' | 'others'>): { who: string; side: SentimentSide }[] {
+  return [
+    { who: 'Your notes', side: d.mine },
+    { who: 'Others', side: d.others },
+  ].filter((r) => r.side.ideaCount > 0);
+}
+
+/** When the newest note was posted: what the card's "as of" chip shows, not the fetch time. */
+export function latestNoteAt(d: Pick<SentimentData, 'lastMentionedAt'>): string | null {
+  return d.lastMentionedAt ?? null;
+}
+
+export function retryLabel(retrying: boolean): string {
+  return retrying ? 'Retrying…' : 'Try again';
 }

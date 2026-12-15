@@ -11,19 +11,18 @@ interface SentimentGaugeProps {
   score: number | null;
   /** Below the backend's evidence floor the needle is drawn faint and dashed. */
   lowEvidence?: boolean;
-  /** Short text equivalent of the dial (the card carries the full sentence). */
-  description: string;
   className?: string;
 }
 
 /**
  * Semicircle gauge, -100 at the left, +100 at the right. Five bands match the
  * labels (strongly bearish .. strongly bullish); no needle when there is no data.
+ * Decorative: the card carries the single text equivalent (see `describeSentiment`).
  */
-export function SentimentGauge({ score, lowEvidence = false, description, className }: SentimentGaugeProps) {
+export function SentimentGauge({ score, lowEvidence = false, className }: SentimentGaugeProps) {
   const tip = score == null ? null : polar(scoreToAngle(score), R - 14);
   return (
-    <svg viewBox="0 0 200 112" className={clsx('w-full max-w-[240px]', className)} role="img" aria-label={description}>
+    <svg viewBox="0 0 200 112" className={clsx('w-full max-w-[240px]', className)} aria-hidden="true" focusable="false">
       {ZONES.map((z) => (
         <path
           key={z.label}
