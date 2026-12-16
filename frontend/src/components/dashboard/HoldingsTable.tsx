@@ -214,7 +214,7 @@ export function HoldingsTable() {
     );
   }
 
-  const cell = 'px-3 py-1.5 last:pr-4 sm:last:pr-[18px]';
+  const cell = 'px-2 py-1.5 last:pr-4 sm:last:pr-[18px]';
   return (
     <Card pad={false} className="overflow-hidden">
       {heading}
@@ -229,7 +229,7 @@ export function HoldingsTable() {
                     key={col.key}
                     scope="col"
                     aria-sort={on ? (effectiveSort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
-                    className={clsx('px-3 text-xs font-medium first:pl-4 last:pr-4 sm:first:pl-[18px] sm:last:pr-[18px]', col.align === 'left' ? 'text-left' : 'text-right', col.hideClass)}
+                    className={clsx('px-2 text-xs font-medium first:pl-4 last:pr-4 sm:first:pl-[18px] sm:last:pr-[18px]', col.align === 'left' ? 'text-left' : 'text-right', col.hideClass)}
                   >
                     <button
                       type="button"
@@ -248,7 +248,7 @@ export function HoldingsTable() {
             {visiblePositions.map((row) => (
               <tr key={row.symbol} className="border-t border-line hover:bg-white/[0.04]">
                 {/* Ticker and name, with the month's line beside them */}
-                <td className="py-1.5 pl-4 pr-3 sm:pl-[18px]">
+                <td className="py-1.5 pl-4 pr-2 sm:pl-[18px]">
                   <TickerLink symbol={row.symbol} className="flex min-h-[44px] items-center gap-3">
                     <span className="min-w-0 sm:w-[120px]">
                       <span className="flex items-baseline gap-1.5">

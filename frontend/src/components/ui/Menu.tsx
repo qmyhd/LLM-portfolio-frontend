@@ -30,18 +30,23 @@ export function Menu({ label, button, buttonClassName, align = 'right', classNam
     const outside = (e: PointerEvent) => {
       if (!box.current?.contains(e.target as Node)) setOpen(false);
     };
+    // On the document, because Safari does not focus a button when it is clicked.
+    const keys = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
+    document.addEventListener('keydown', keys);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', keys);
+    };
   }, [open]);
 
   const items = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-menu] a, [data-menu] button') ?? [])];
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && open) {
-      e.stopPropagation();
-      setOpen(false);
-      trigger.current?.focus();
-      return;
-    }
     if (!open || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
     e.preventDefault();
     const list = items();

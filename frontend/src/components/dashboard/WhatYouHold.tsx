@@ -41,7 +41,7 @@ export function WhatYouHold() {
             label={slices.map((s) => `${nameOf(s)} ${guestWeightText(s.pct)}`).join(', ')}
             parts={slices.map((s, i) => ({ key: s.key, value: s.pct, fill: fill(s, i), title: `${nameOf(s)} ${guestWeightText(s.pct)}` }))}
           />
-          <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-x-5 gap-y-1">
+          <ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(45%,160px),1fr))] gap-x-5 gap-y-1">
             {slices.map((s, i) => (
               <li key={s.key} className="flex min-h-[28px] items-center gap-2 text-sm">
                 <span aria-hidden="true" className={clsx('h-2.5 w-2.5 shrink-0 rounded-[3px]', fill(s, i))} />

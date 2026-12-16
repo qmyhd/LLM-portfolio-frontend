@@ -56,9 +56,13 @@ export function ScaleMeter({ value, min = -100, max = 100, label, className }: {
   return (
     <span role="img" aria-label={label} className={clsx('relative block h-2', className)}>
       <span className={clsx('absolute inset-0 rounded-full bg-gradient-to-r from-down via-white/30 to-up', at == null && 'opacity-30')} />
+      {/* The carrier is as wide as the scale, so a percentage moves the marker
+          along it. Clipped, or it would widen the page. */}
       {at != null && (
-        <span className="absolute inset-x-0.5 -inset-y-1 block transition-transform duration-state" style={{ transform: `translateX(${at}%)` }}>
-          <span className="absolute left-0 top-0 h-full w-1 -translate-x-1/2 rounded-full bg-white" />
+        <span className="absolute -inset-y-1 inset-x-0 overflow-x-clip">
+          <span className="absolute inset-y-0 left-0.5 right-0.5 transition-transform duration-state" style={{ transform: `translateX(${at}%)` }}>
+            <span className="absolute left-0 top-0 h-full w-1 -translate-x-1/2 rounded-full bg-white" />
+          </span>
         </span>
       )}
     </span>

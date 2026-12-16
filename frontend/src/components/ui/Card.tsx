@@ -65,7 +65,7 @@ interface StatCardProps {
  * is fixed by the slots, so loading, empty and filled cards are the same size.
  */
 export function StatCard({ label, tint, value, lead, visual, foot, href, loading, className }: StatCardProps) {
-  const cls = clsx('card flex min-h-[138px] min-w-0 flex-col p-4 sm:px-[18px]', tint && TINT[tint], href && 'press', className);
+  const cls = clsx('card flex min-w-0 flex-col p-4 sm:min-h-[138px] sm:px-[18px]', lead ? 'min-h-[138px]' : 'min-h-[160px]', tint && TINT[tint], href && 'press', className);
   const body = (
     <>
       <span className="text-[13px] text-foreground-muted">{label}</span>

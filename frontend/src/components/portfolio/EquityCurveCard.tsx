@@ -105,6 +105,7 @@ export function EquityCurveCard() {
   const unpriced = summary?.unpricedCount ?? 0;
   const missing = mode === 'return' ? ret.data?.missing ?? [] : [];
 
+  const held = (summary?.positionsCount ?? 0) > 0;
   const fact = (node: ReactNode) => (summary ? node : portfolioError ? <span className="text-foreground-muted">—</span> : <Wait />);
 
   return (
@@ -158,8 +159,8 @@ export function EquityCurveCard() {
       </div>
 
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3 sm:grid-cols-4">
-        <Fact name="Today">{fact(<Change value={summary?.dayChangePercent} arrow={false} live />)}</Fact>
-        <Fact name="Against cost">{fact(<Change value={summary?.unrealizedPLPercent} arrow={false} live />)}</Fact>
+        <Fact name="Today">{fact(<Change value={held ? summary?.dayChangePercent : null} arrow={false} live />)}</Fact>
+        <Fact name="Against cost">{fact(<Change value={held ? summary?.unrealizedPLPercent : null} arrow={false} live />)}</Fact>
         <Fact name={mode === 'return' ? 'Worst dip' : 'Period change'}>{loading ? <Wait /> : <Change value={mode === 'return' ? dip : change} arrow={false} />}</Fact>
         <Fact name="Positions">{fact(<span className="font-mono">{summary?.positionsCount}</span>)}</Fact>
       </dl>

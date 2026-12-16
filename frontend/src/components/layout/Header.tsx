@@ -47,7 +47,7 @@ export function Header() {
   return (
     <header className="surface sticky top-0 z-40 border-b border-white/[0.06] bg-[rgb(var(--c-header)/0.62)] backdrop-blur-xl backdrop-saturate-150">
       <div className="flex h-[var(--header-h)] items-center gap-2 px-4 md:px-6">
-        <AppLink href="/" className="press mr-2 whitespace-nowrap text-[17px] font-bold tracking-[-0.01em] lg:mr-4">
+        <AppLink href="/" className="press mr-2 flex h-11 items-center whitespace-nowrap text-[17px] font-bold tracking-[-0.01em] lg:mr-4">
           LLM Journal
         </AppLink>
 
