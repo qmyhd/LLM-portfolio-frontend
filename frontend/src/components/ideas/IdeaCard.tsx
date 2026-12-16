@@ -12,7 +12,7 @@ interface IdeaCardProps {
 export function IdeaCard({ idea, onClick }: IdeaCardProps) {
   return (
     <div
-      className="card p-4 cursor-pointer hover:border-border-hover transition-all"
+      className="card p-4 cursor-pointer hover:border-border-hover"
       onClick={() => onClick(idea)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -27,14 +27,14 @@ export function IdeaCard({ idea, onClick }: IdeaCardProps) {
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium ${
               IDEA_SOURCE_COLORS[idea.source] || IDEA_SOURCE_COLORS._default
             }`}
           >
             {idea.source}
           </span>
           <span
-            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium ${
+            className={`inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium ${
               IDEA_STATUS_COLORS[idea.status] || IDEA_STATUS_COLORS._default
             }`}
           >
@@ -72,7 +72,7 @@ export function IdeaCard({ idea, onClick }: IdeaCardProps) {
           {(idea.tags ?? []).map((t) => (
             <span
               key={t}
-              className="text-[10px] px-1.5 py-0.5 bg-background-hover text-foreground-muted rounded"
+              className="text-2xs px-1.5 py-0.5 bg-background-hover text-foreground-muted rounded"
             >
               {t}
             </span>

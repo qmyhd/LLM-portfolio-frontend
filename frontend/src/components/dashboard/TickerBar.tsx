@@ -58,14 +58,14 @@ export function TickerBar() {
       aria-label="Top movers today"
     >
       <div className="flex items-center gap-2 px-4 py-1.5 overflow-x-auto no-scrollbar">
-        <span className="text-[10px] uppercase tracking-wider text-foreground-muted font-semibold flex-shrink-0">
+        <span className="text-2xs text-foreground-muted font-semibold flex-shrink-0">
           Movers
         </span>
         {items.map((item) => (
           <Link
             key={item.symbol}
             href={stockHref(item.symbol, bucket)}
-            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-background-hover transition-colors flex-shrink-0 text-xs"
+            className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md hover:bg-background-hover flex-shrink-0 text-xs"
           >
             <span className="font-mono font-semibold text-foreground">
               {item.symbol}

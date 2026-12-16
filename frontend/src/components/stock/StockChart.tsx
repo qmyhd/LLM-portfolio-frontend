@@ -15,6 +15,7 @@ import {
 import { disposeHandle, makeChartHandle, setMarkersIfLive, type ChartHandle } from '@/lib/chart-handle';
 import type { OHLCVSeries, OHLCVBar, ChartOrder } from '@/types/api';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
+import { chartBase, token } from '@/lib/theme';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { useTradeStory } from '@/hooks/useTradeStory';
 import { dateLabel, etDate } from '@/lib/trade-story/copy';
@@ -63,16 +64,6 @@ function dateToUTC(dateStr: string): number {
   return Date.UTC(y, m - 1, d) / 1000;
 }
 
-/** Check if user prefers reduced motion. */
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** Story colours: the owner's own notes, notes relayed from someone else, and levels. */
-const NOTE_COLOR = '#F4B740';
-const RELAYED_NOTE_COLOR = '#8A93A8';
-const LEVEL_COLOR = '#A7B1FF';
 
 // ---------------------------------------------------------------------------
 // Component
@@ -148,32 +139,36 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
       // Clear any previous chart
       chartContainerRef.current.innerHTML = '';
+      const el = chartContainerRef.current;
+      const base = chartBase(el);
+      const up = token('up', 1, el);
+      const down = token('down', 1, el);
 
       chart = createChart(chartContainerRef.current, {
         layout: {
-          background: { type: ColorType.Solid, color: '#1a1a1a' },
-          textColor: '#a0a0a0',
-          fontFamily: "'Inter', sans-serif",
+          background: { type: ColorType.Solid, color: 'transparent' },
+          textColor: base.text,
+          fontFamily: base.font,
         },
         grid: {
           vertLines: { visible: false },
-          horzLines: { color: '#2a2d3120' },
+          horzLines: { color: base.grid },
         },
         crosshair: { mode: CrosshairMode.Normal },
-        rightPriceScale: { borderColor: '#2a2d31' },
-        timeScale: { borderColor: '#2a2d31', timeVisible: false },
+        rightPriceScale: { borderColor: base.edge },
+        timeScale: { borderColor: base.edge, timeVisible: false },
         width: chartContainerRef.current.clientWidth,
         height: chartContainerRef.current.clientHeight,
       });
 
       // ---- Candlestick series ----
       const candleSeries = chart.addCandlestickSeries({
-        upColor: '#3ba55d',
-        downColor: '#ed4245',
-        borderUpColor: '#3ba55d',
-        borderDownColor: '#ed4245',
-        wickUpColor: '#3ba55d',
-        wickDownColor: '#ed4245',
+        upColor: up,
+        downColor: down,
+        borderUpColor: up,
+        borderDownColor: down,
+        wickUpColor: up,
+        wickDownColor: down,
       });
 
       candleSeries.setData(
@@ -188,7 +183,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
       // ---- Volume histogram ----
       const volumeSeries = chart.addHistogramSeries({
-        color: '#5865f2',
+        color: token('level', 1, el),
         priceFormat: { type: 'volume' },
         priceScaleId: '',
       });
@@ -201,8 +196,8 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
           value: bar.volume,
           color:
             bar.close >= bar.open
-              ? 'rgba(59, 165, 93, 0.35)'
-              : 'rgba(237, 66, 69, 0.35)',
+              ? token('up', 0.28, el)
+              : token('down', 0.28, el),
         })),
       );
 
@@ -282,23 +277,9 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
       handle = makeChartHandle(chart, candleSeries);
       setApi(handle);
 
-      // ---- Fade-in animation (Anime.js) ----
-      if (!prefersReducedMotion()) {
-        try {
-          const { animate } = await import('animejs');
-          if (cancelled || !chartContainerRef.current) return;
-          animate(chartContainerRef.current, {
-            opacity: [0, 1],
-            duration: 500,
-            easing: 'easeOutCubic',
-          });
-        } catch {
-          // Anime.js optional — silently degrade
-          if (chartContainerRef.current) chartContainerRef.current.style.opacity = '1';
-        }
-      } else if (chartContainerRef.current) {
-        chartContainerRef.current.style.opacity = '1';
-      }
+      // ---- Fade in once drawn ----
+      el.style.opacity = '1';
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     };
 
     init();
@@ -332,7 +313,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
         markers.push({
           time: dateToUTC(o.date),
           position: o.action === 'BUY' ? 'belowBar' : 'aboveBar',
-          color: o.action === 'BUY' ? '#3ba55d' : '#ef5350',
+          color: token(o.action === 'BUY' ? 'up' : 'down'),
           shape: o.action === 'BUY' ? 'arrowUp' : 'arrowDown',
           text: markerLabel(o),
           id: `order:${i}`,
@@ -351,7 +332,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
       markers.push({
         time: dateToUTC(bar),
         position: 'aboveBar',
-        color: n.self ? NOTE_COLOR : RELAYED_NOTE_COLOR,
+        color: n.self ? token('note') : token('subtle'),
         shape: 'circle',
         id: `note:${n.id}`,
       });
@@ -370,7 +351,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
         lines.push(
           candle.createPriceLine({
             price: l.price * (factor ?? 1),
-            color: LEVEL_COLOR,
+            color: token('level'),
             lineWidth: 1,
             lineStyle: 2, // dashed
             axisLabelVisible: false,
@@ -406,9 +387,9 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
                 key={p}
                 onClick={() => setPeriod(p)}
                 className={clsx(
-                  'px-3 py-1.5 text-sm font-medium rounded-md transition-colors',
+                  'px-3 py-1.5 text-sm font-medium rounded-md',
                   period === p
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-on-bright'
                     : 'text-foreground-muted hover:text-foreground',
                 )}
               >
@@ -423,7 +404,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
               type="checkbox"
               checked={showOrders}
               onChange={(e) => setShowOrders(e.target.checked)}
-              className="w-4 h-4 rounded border-border bg-background-tertiary text-primary focus:ring-accent"
+              className="w-4 h-4 rounded border-border bg-background-tertiary text-primary focus:ring-primary"
             />
             <span className="text-sm text-foreground-muted">Orders</span>
           </label>
@@ -435,7 +416,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
                 type="checkbox"
                 checked={showLevels}
                 onChange={(e) => setShowLevels(e.target.checked)}
-                className="w-4 h-4 rounded border-border bg-background-tertiary text-primary focus:ring-accent"
+                className="w-4 h-4 rounded border-border bg-background-tertiary text-primary focus:ring-primary"
               />
               <span className="text-sm text-foreground-muted whitespace-nowrap">Show my levels</span>
             </label>
@@ -469,15 +450,15 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
         {/* Loading skeleton */}
         {isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background-secondary gap-3">
-            <div className="w-10 h-10 rounded-full border-2 border-accent border-t-transparent animate-spin" />
-            <span className="text-sm text-foreground-muted">Loading chart data&hellip;</span>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <div className="skeleton absolute inset-4" />
+            <span className="sr-only">Loading chart data</span>
           </div>
         )}
 
         {/* Error state */}
         {error && !isLoading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background-secondary gap-2">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
             <span className="text-sm text-loss font-medium">Failed to load chart</span>
             <span className="text-xs text-foreground-muted">{(error as Error).message}</span>
           </div>
@@ -485,7 +466,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
 
         {/* Empty state (no data) */}
         {!isLoading && !error && series && series.data.length === 0 && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-background-secondary gap-2">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
             <span className="text-sm text-foreground-muted">No OHLCV data for {ticker}</span>
             <span className="text-xs text-foreground-muted">Try a different period or check the backfill.</span>
           </div>
@@ -503,7 +484,7 @@ export function StockChart({ ticker, onOrderSelect }: StockChartProps) {
               top: tooltipPos.y - 60,
             }}
           >
-            <div className="bg-background-secondary border border-border rounded-lg shadow-lg p-2 text-xs">
+            <div className="bg-overlay border border-border rounded-lg shadow-float p-2 text-xs">
               <div
                 className={clsx(
                   'flex items-center gap-1 font-medium',

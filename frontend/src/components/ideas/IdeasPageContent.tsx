@@ -155,7 +155,7 @@ export function IdeasPageContent() {
                 onChange={toggleCarRideMode}
               />
               <div
-                className={`w-10 h-5 rounded-full transition-colors ${
+                className={`w-10 h-5 rounded-full ${
                   isCarRideMode ? 'bg-primary' : 'bg-background-hover'
                 }`}
               />

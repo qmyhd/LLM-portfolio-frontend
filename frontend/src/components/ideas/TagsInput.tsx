@@ -43,7 +43,7 @@ export function TagsInput({
   return (
     <div className={className}>
       <div
-        className="flex flex-wrap gap-1 items-center p-2 bg-background-secondary border border-border rounded-md focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent transition-colors cursor-text min-h-[38px]"
+        className="flex flex-wrap gap-1 items-center p-2 bg-background-secondary border border-border rounded-md focus-within:ring-2 focus-within:ring-primary focus-within:border-transparent cursor-text min-h-[38px]"
         onClick={() => inputRef.current?.focus()}
       >
         {tags.map((tag) => (
@@ -57,7 +57,7 @@ export function TagsInput({
                 e.stopPropagation();
                 onRemove(tag);
               }}
-              className="hover:text-foreground transition-colors"
+              className="hover:text-foreground"
               aria-label={`Remove tag ${tag}`}
             >
               <XMarkIcon className="h-3 w-3" />

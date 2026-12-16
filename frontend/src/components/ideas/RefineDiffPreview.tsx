@@ -25,7 +25,7 @@ export function RefineDiffPreview({
         <SparklesIcon className="h-5 w-5 text-primary" />
         <h3 className="text-sm font-semibold">AI-Refined Suggestion</h3>
         {refined.reflectionApplied && (
-          <span className="text-[10px] px-1.5 py-0.5 bg-amber-500/15 text-amber-400 rounded font-medium">
+          <span className="text-2xs px-1.5 py-0.5 bg-amber-500/15 text-amber-400 rounded font-medium">
             Reflection Applied
           </span>
         )}
@@ -43,7 +43,7 @@ export function RefineDiffPreview({
               {original.symbols.map((s) => (
                 <span
                   key={s}
-                  className="font-mono text-[10px] px-1.5 py-0.5 bg-background-secondary text-foreground-muted rounded"
+                  className="font-mono text-2xs px-1.5 py-0.5 bg-background-secondary text-foreground-muted rounded"
                 >
                   {s}
                 </span>
@@ -55,7 +55,7 @@ export function RefineDiffPreview({
               {original.tags.map((t) => (
                 <span
                   key={t}
-                  className="text-[10px] px-1.5 py-0.5 bg-background-secondary text-foreground-subtle rounded"
+                  className="text-2xs px-1.5 py-0.5 bg-background-secondary text-foreground-subtle rounded"
                 >
                   {t}
                 </span>
@@ -75,7 +75,7 @@ export function RefineDiffPreview({
               {refined.extractedSymbols.map((s) => (
                 <span
                   key={s}
-                  className="font-mono text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary rounded"
+                  className="font-mono text-2xs px-1.5 py-0.5 bg-primary/10 text-primary rounded"
                 >
                   {s}
                 </span>
@@ -87,7 +87,7 @@ export function RefineDiffPreview({
               {refined.suggestedTags.map((t) => (
                 <span
                   key={t}
-                  className="text-[10px] px-1.5 py-0.5 bg-primary/10 text-primary/80 rounded"
+                  className="text-2xs px-1.5 py-0.5 bg-primary/10 text-primary/80 rounded"
                 >
                   {t}
                 </span>

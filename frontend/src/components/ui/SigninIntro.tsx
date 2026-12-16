@@ -134,7 +134,7 @@ function SigninIntroContent() {
                   autoComplete="username"
                   autoFocus
                   aria-label="Username"
-                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50 transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50"
                 />
               </div>
 
@@ -151,7 +151,7 @@ function SigninIntroContent() {
                   }}
                   autoComplete="current-password"
                   aria-label="Password"
-                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50 transition-all"
+                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50"
                 />
               </div>
 
@@ -164,7 +164,7 @@ function SigninIntroContent() {
               <button
                 type="submit"
                 disabled={isSubmitting || !username.trim() || !password}
-                className="w-full py-3 rounded-xl font-semibold text-white transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed"
+                className="w-full py-3 rounded-xl font-semibold text-white shadow-lg hover:shadow-xl hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed"
                 style={{
                   background: 'linear-gradient(135deg, #5865f2, #9333ea)',
                 }}
@@ -208,7 +208,7 @@ function SigninIntroContent() {
             {/* Google Sign In Button */}
             <button
               onClick={() => signIn('google', { callbackUrl })}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-white/10 hover:bg-white/15 ring-1 ring-white/20 text-white font-medium rounded-xl transition-all duration-200 hover:scale-[1.02]"
+              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-white/10 hover:bg-white/15 ring-1 ring-white/20 text-white font-medium rounded-xl hover:scale-[1.02]"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path

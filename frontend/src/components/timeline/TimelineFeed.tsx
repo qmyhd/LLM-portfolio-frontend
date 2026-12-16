@@ -110,7 +110,7 @@ export function TimelineFeed() {
       {/* Day-grouped feed */}
       {groups.map(([day, dayIdeas]) => (
         <section key={day}>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground-subtle sticky top-0 bg-background py-1.5 z-10">
+          <h3 className="text-xs font-semibold text-foreground-muted py-1.5">
             {day}
           </h3>
           <div className="space-y-2 mt-1">

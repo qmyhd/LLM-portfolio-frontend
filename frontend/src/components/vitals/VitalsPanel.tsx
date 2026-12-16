@@ -30,7 +30,7 @@ export function VitalsPanel({ vitals, isLoading, error }: { vitals?: Vitals; isL
       )}
       {groups.map((g, gi) => (
         <section key={g.title} className={gi ? 'mt-3 pt-3 border-t border-border/40' : ''}>
-          <h3 className="mb-1.5 text-2xs uppercase tracking-wider text-foreground-subtle">{g.title}</h3>
+          <h3 className="mb-1.5 text-2xs text-foreground-subtle">{g.title}</h3>
           <dl className="space-y-1">
             {g.rows.map((r) => (
               <div key={r.key} className="grid grid-cols-[auto_1fr] items-baseline gap-x-3">

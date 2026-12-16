@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import { useResolveVideo } from '@/hooks/useResearch';
 import { VideoPlayer } from '@/components/research/VideoPlayer';
 import { TranscriptViewer } from '@/components/research/TranscriptViewer';
@@ -128,12 +127,7 @@ export default function ResearchWorkspacePage() {
     clsx('px-3 py-2 text-sm', tab === t ? 'border-b-2 border-primary text-foreground' : 'text-foreground-muted');
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-6xl mx-auto space-y-6">
+    <Page className="space-y-6">
             <div>
               <h1 className="text-2xl font-bold text-foreground">Video Research</h1>
               <p className="text-foreground-muted">
@@ -208,7 +202,7 @@ export default function ResearchWorkspacePage() {
                       </div>
 
                       {selCount > 0 && (
-                        <div className="sticky bottom-0 left-0 right-0 flex items-center justify-between gap-2 px-3 py-2 border-t border-border bg-background/95 backdrop-blur">
+                        <div className="sticky bottom-0 left-0 right-0 flex items-center justify-between gap-2 px-3 py-2 border-t border-border bg-overlay">
                           <span className="text-xs text-foreground-muted tabular-nums">
                             {selStart != null && selEnd != null ? `${fmt(selStart)}–${fmt(selEnd)}` : ''}
                             <span className="text-foreground-subtle"> · {selCount} line{selCount > 1 ? 's' : ''}</span>
@@ -232,13 +226,10 @@ export default function ResearchWorkspacePage() {
             )}
 
             {tab === 'library' && <QuoteLibrary />}
-          </div>
-        </main>
-      </div>
 
       {draft && video && (
         <CaptureDrawer video={video} draft={draft} onClose={() => setDraft(null)} onSaved={onSaved} />
       )}
-    </div>
+    </Page>
   );
 }

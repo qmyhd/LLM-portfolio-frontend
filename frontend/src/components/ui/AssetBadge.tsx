@@ -13,24 +13,24 @@ interface AssetBadgeProps {
 
 const STYLES: Record<string, { label: string; cls: string }> = {
   crypto: {
-    label: 'CRYPTO',
-    cls: 'bg-amber-500/15 text-amber-500 border-amber-500/30',
+    label: 'Crypto',
+    cls: 'bg-amber-500/15 text-amber-500',
   },
   etf: {
     label: 'ETF',
-    cls: 'bg-blue-500/15 text-blue-500 border-blue-500/30',
+    cls: 'bg-blue-500/15 text-blue-500',
   },
   option: {
-    label: 'OPT',
-    cls: 'bg-purple-500/15 text-purple-500 border-purple-500/30',
+    label: 'Option',
+    cls: 'bg-purple-500/15 text-purple-500',
   },
   adr: {
     label: 'ADR',
-    cls: 'bg-teal-500/15 text-teal-500 border-teal-500/30',
+    cls: 'bg-teal-500/15 text-teal-500',
   },
   structured: {
-    label: 'STR',
-    cls: 'bg-pink-500/15 text-pink-500 border-pink-500/30',
+    label: 'Structured',
+    cls: 'bg-pink-500/15 text-pink-500',
   },
 };
 
@@ -53,8 +53,8 @@ export function AssetBadge({ assetType, size = 'xs', className }: AssetBadgeProp
   return (
     <span
       className={clsx(
-        'inline-flex items-center font-mono font-semibold rounded border',
-        size === 'xs' ? 'px-1 py-0 text-[9px] leading-tight' : 'px-1.5 py-0.5 text-[10px]',
+        'inline-flex items-center font-medium rounded-chip',
+        size === 'xs' ? 'px-1 py-0 text-2xs leading-tight' : 'px-1.5 py-0.5 text-2xs',
         style.cls,
         className,
       )}

@@ -17,7 +17,7 @@ const RECON_ENABLED =
 function SourceBadge({ source }: { source: string }) {
   const color = RECON_SOURCE_COLORS[source] || RECON_SOURCE_COLORS._default;
   return (
-    <span className={clsx('text-[10px] font-mono px-1.5 py-0.5 rounded border', color)}>
+    <span className={clsx('text-2xs font-mono px-1.5 py-0.5 rounded border', color)}>
       {source}
     </span>
   );
@@ -101,7 +101,7 @@ export function ReconPanel() {
           <span className="text-status-warning font-bold text-sm">RECON MODE</span>
           <span className="text-xs text-foreground-muted">Price source transparency</span>
           {fetchedAt && (
-            <span className="text-[10px] text-foreground-muted">
+            <span className="text-2xs text-foreground-muted">
               as of {fetchedAt.toLocaleTimeString()}
             </span>
           )}
@@ -109,7 +109,7 @@ export function ReconPanel() {
         <button
           onClick={copyReconJson}
           disabled={!recon}
-          className="flex items-center gap-1 px-2 py-1 text-xs text-foreground-muted hover:text-foreground rounded border border-border hover:border-foreground-muted transition-colors disabled:opacity-40"
+          className="flex items-center gap-1 px-2 py-1 text-xs text-foreground-muted hover:text-foreground rounded border border-border hover:border-foreground-muted disabled:opacity-40"
         >
           {copied ? <CheckIcon className="w-3.5 h-3.5" /> : <ClipboardDocumentIcon className="w-3.5 h-3.5" />}
           {copied ? 'Copied' : 'Copy JSON'}
@@ -132,19 +132,19 @@ export function ReconPanel() {
           {/* Account-level summary */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
-              <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Cash (raw)</p>
+              <p className="text-2xs text-foreground-muted">Cash (raw)</p>
               <p className="text-sm font-mono font-semibold">{formatMoney(recon.cashRaw)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Cash (for total)</p>
+              <p className="text-2xs text-foreground-muted">Cash (for total)</p>
               <p className="text-sm font-mono font-semibold">{formatMoney(recon.cashForTotal)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Total equity</p>
+              <p className="text-2xs text-foreground-muted">Total equity</p>
               <p className="text-sm font-mono font-semibold">{formatMoney(recon.totalEquityComputed)}</p>
             </div>
             <div>
-              <p className="text-[10px] text-foreground-muted uppercase tracking-wider">Total cost</p>
+              <p className="text-2xs text-foreground-muted">Total cost</p>
               <p className="text-sm font-mono font-semibold">{formatMoney(recon.totalCostComputed)}</p>
             </div>
           </div>
@@ -166,7 +166,7 @@ export function ReconPanel() {
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-border text-[10px] text-foreground-muted uppercase tracking-wider">
+                <tr className="border-b border-border text-2xs text-foreground-muted">
                   <th className="py-1.5 px-2">Symbol</th>
                   <th className="py-1.5 px-2">Source</th>
                   <th className="py-1.5 px-2 text-right">Used</th>

@@ -117,7 +117,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
   return (
     <div
       className={clsx(
-        'card relative border-l-[3px] transition-colors hover:bg-background-tertiary/50',
+        'card relative border-l-[3px] hover:bg-background-tertiary/50',
         compact ? 'px-3 py-2.5' : 'p-3',
         style.borderColor,
       )}
@@ -148,7 +148,7 @@ export function BlossomTradeCard({ trade, showSymbol = true, compact = false }: 
           {showSymbol && (
             <Link
               href={stockHref(trade.symbol, bucket)}
-              className="font-mono font-semibold text-sm relative z-10 hover:text-primary transition-colors truncate inline-flex items-center min-h-[40px]"
+              className="font-mono font-semibold text-sm relative z-10 hover:text-primary truncate inline-flex items-center min-h-[40px]"
             >
               {trade.symbol}
             </Link>

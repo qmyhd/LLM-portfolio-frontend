@@ -152,7 +152,7 @@ export function IdeasPanel({ ticker }: IdeasPanelProps) {
                   key={f}
                   onClick={() => setDirectionFilter(f)}
                   className={clsx(
-                    'px-2 py-1 text-xs font-medium rounded transition-colors capitalize',
+                    'px-2 py-1 text-xs font-medium rounded capitalize',
                     directionFilter === f
                       ? f === 'bullish'
                         ? 'bg-profit/20 text-profit'
@@ -189,7 +189,7 @@ export function IdeasPanel({ ticker }: IdeasPanelProps) {
             <button
               onClick={() => setShowLabelDropdown(!showLabelDropdown)}
               className={clsx(
-                'flex items-center gap-1 px-2 py-1 text-xs rounded transition-colors',
+                'flex items-center gap-1 px-2 py-1 text-xs rounded',
                 labelFilter
                   ? LABEL_COLORS[labelFilter] || 'bg-background-tertiary text-foreground'
                   : 'bg-background-tertiary text-foreground-muted hover:text-foreground'
@@ -200,7 +200,7 @@ export function IdeasPanel({ ticker }: IdeasPanelProps) {
             </button>
             
             {showLabelDropdown && (
-              <div className="absolute z-10 mt-1 w-48 bg-background-secondary border border-border rounded-lg shadow-lg overflow-hidden">
+              <div className="absolute z-10 mt-1 w-48 bg-overlay border border-border rounded-lg shadow-float overflow-hidden">
                 <button
                   onClick={() => {
                     setLabelFilter(null);
@@ -320,7 +320,7 @@ function IdeaCard({ idea, ticker, onAuthorClick }: IdeaCardProps) {
   };
 
   return (
-    <div className="p-4 hover:bg-background-tertiary/50 transition-colors">
+    <div className="p-4 hover:bg-background-tertiary/50">
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
@@ -382,13 +382,13 @@ function IdeaCard({ idea, ticker, onAuthorClick }: IdeaCardProps) {
       <div className="flex items-center justify-between mt-2">
         <button
           onClick={() => onAuthorClick(idea.author)}
-          className="text-xs text-foreground-muted hover:text-primary transition-colors"
+          className="text-xs text-foreground-muted hover:text-primary"
         >
           @{idea.author}
         </button>
         <button
           onClick={toggleContext}
-          className="flex items-center gap-1 text-xs text-foreground-muted hover:text-primary transition-colors"
+          className="flex items-center gap-1 text-xs text-foreground-muted hover:text-primary"
         >
           {contextLoading ? (
             <span className="animate-pulse">Loading...</span>

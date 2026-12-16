@@ -1,114 +1,121 @@
 import type { Config } from 'tailwindcss';
 
+/** A token from globals.css, with Tailwind's alpha (`bg-profit/20`). */
+const c = (name: string) => `rgb(var(--c-${name}) / <alpha-value>)`;
+/** A token that is see-through by default; `/50` halves it. */
+const veil = (rgb: string, alpha: number) => `rgb(${rgb} / calc(${alpha} * <alpha-value>))`;
+const white = (alpha: number) => veil('255 255 255', alpha);
+
+/** Older pages use Tailwind's stock hues for badges. Each one lands on a token
+ *  here so those pages stay in the palette. New code names the token. */
+const hue = (name: string) => ({ 200: c(name), 300: c(name), 400: c(name), 500: c(name), 600: c(name), 900: c(name) });
+
 const config: Config = {
   content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/lib/**/*.ts',
   ],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Discord-inspired dark theme
+        // ---- Tokens by name (use these in new code) ----
+        up: c('up'),
+        down: c('down'),
+        amber: { DEFAULT: c('amber'), ...hue('amber') },
+        cyan: { DEFAULT: c('cyan'), ...hue('cyan') },
+        note: c('note'),
+        level: c('level'),
+        'on-bright': c('on-bright'),
+        edge: white(0.12),
+        line: white(0.17),
+        overlay: c('overlay'),
+
+        // ---- Semantic names ----
         background: {
-          DEFAULT: '#0f0f0f',
-          secondary: '#1a1a1a',
-          tertiary: '#1e1f22',
-          elevated: '#202225',
-          hover: '#2a2d31',
+          DEFAULT: c('base'),
+          secondary: veil('var(--c-panel)', 0.66), // panel: cards, inputs
+          tertiary: white(0.07), // a step up inside a panel
+          elevated: c('overlay'), // solid: anything that floats over content
+          hover: white(0.1),
         },
         foreground: {
-          DEFAULT: '#e0e0e0',
-          muted: '#a0a0a0',
-          subtle: '#6b7280',
+          DEFAULT: c('ink'),
+          muted: c('muted'),
+          subtle: c('subtle'),
         },
-        // Accent colors for trading
-        profit: {
-          DEFAULT: '#3ba55d',
-          light: '#4ade80',
-          muted: 'rgba(59, 165, 93, 0.2)',
-        },
-        loss: {
-          DEFAULT: '#ed4245',
-          light: '#f87171',
-          muted: 'rgba(237, 66, 69, 0.2)',
-        },
-        // Primary brand color
-        primary: {
-          DEFAULT: '#5865f2',
-          hover: '#4752c4',
-          muted: 'rgba(88, 101, 242, 0.2)',
-        },
-        // Chart colors
-        chart: {
-          up: '#3ba55d',
-          down: '#ed4245',
-          grid: '#2a2d31',
-          volume: '#5865f2',
-        },
-        // Sentiment colors
-        sentiment: {
-          bullish: '#3ba55d',
-          bearish: '#ed4245',
-          neutral: '#f59e0b',
-        },
-        // Status colors
-        status: {
-          info: '#3b82f6',
-          warning: '#f59e0b',
-          error: '#ed4245',
-          success: '#3ba55d',
-        },
-        // Trade story view (same hex as src/components/trade-story/story-theme.ts)
+        profit: { DEFAULT: c('up'), light: c('up'), muted: veil('var(--c-up)', 0.2) },
+        loss: { DEFAULT: c('down'), light: c('down'), muted: veil('var(--c-down)', 0.2) },
+        primary: { DEFAULT: c('cyan'), hover: 'rgb(155 239 255 / <alpha-value>)', muted: veil('var(--c-cyan)', 0.2) },
+        chart: { up: c('up'), down: c('down'), grid: white(0.13), volume: c('level') },
+        sentiment: { bullish: c('up'), bearish: c('down'), neutral: c('amber') },
+        status: { info: c('cyan'), warning: c('amber'), error: c('down'), success: c('up') },
+        border: { DEFAULT: white(0.17), hover: white(0.32) },
+        // Trade story (SVG drawing reads the same tokens in story-theme.ts)
         story: {
-          bg: '#0E1421',
-          panel: '#141B2B',
-          panel2: '#1A2336',
-          rule: '#26314A',
-          rule2: '#1F2940',
-          ink: '#ECE7DB',
-          muted: '#8F99AE',
-          faint: '#818BA5',
-          note: '#F4B740',
-          buy: '#46C7AE',
-          sell: '#EE7B63',
-          level: '#A7B1FF',
-          tip: '#0A0F19',
+          bg: c('on-bright'),
+          panel: veil('var(--c-panel)', 0.66),
+          panel2: white(0.08),
+          rule: white(0.17),
+          rule2: white(0.12),
+          ink: c('ink'),
+          muted: c('muted'),
+          faint: c('subtle'),
+          note: c('note'),
+          buy: c('up'),
+          sell: c('down'),
+          level: c('level'),
+          tip: c('overlay'),
         },
-        // Border colors
-        border: {
-          DEFAULT: '#2a2d31',
-          hover: '#3f4248',
-        },
+
+        // ---- Stock hues, mapped ----
+        green: hue('up'),
+        emerald: hue('up'),
+        teal: hue('up'),
+        red: hue('down'),
+        yellow: hue('amber'),
+        orange: hue('amber'),
+        blue: hue('cyan'),
+        sky: hue('cyan'),
+        indigo: hue('level'),
+        violet: hue('note'),
+        purple: hue('note'),
+        pink: hue('note'),
+        gray: hue('subtle'),
+        zinc: hue('subtle'),
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Menlo', 'monospace'],
+        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-geist-mono)', 'ui-monospace', 'Menlo', 'monospace'],
+        serif: ['var(--font-newsreader)', 'Georgia', 'serif'],
       },
       fontSize: {
-        '2xs': ['0.625rem', { lineHeight: '0.875rem' }],
+        '2xs': ['0.6875rem', { lineHeight: '1rem' }], // 11px, the smallest size in the app
+      },
+      borderRadius: {
+        card: '16px',
+        control: '10px',
+        chip: '7px',
+        // older names land on the same three sizes
+        md: '10px',
+        lg: '10px',
+        xl: '16px',
+        '2xl': '16px',
       },
       boxShadow: {
-        'glow-green': '0 0 20px rgba(59, 165, 93, 0.3)',
-        'glow-red': '0 0 20px rgba(237, 66, 69, 0.3)',
-        'glow-blue': '0 0 20px rgba(88, 101, 242, 0.3)',
-        'card': '0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2)',
+        // Only things that float have a shadow.
+        float: '0 16px 48px -8px rgb(2 4 18 / 0.6)',
+        card: 'none',
       },
+      transitionTimingFunction: { DEFAULT: 'var(--ease)' },
+      transitionDuration: { DEFAULT: '120ms', press: '120ms', state: '200ms', sheet: '350ms' },
       animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'fade-in': 'fadeIn 0.3s ease-in-out',
-        'slide-up': 'slideUp 0.3s ease-out',
-      },
-      keyframes: {
-        fadeIn: {
-          '0%': { opacity: '0' },
-          '100%': { opacity: '1' },
-        },
-        slideUp: {
-          '0%': { transform: 'translateY(10px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
+        // Hand-made loading blocks get the same 150 ms of patience as .skeleton
+        pulse: 'appear 200ms 150ms backwards, breathe 2s 350ms ease-in-out infinite',
+        'pulse-slow': 'breathe 3s ease-in-out infinite',
+        'fade-in': 'appear 200ms var(--ease)',
+        'slide-up': 'appear 200ms var(--ease)',
       },
     },
   },

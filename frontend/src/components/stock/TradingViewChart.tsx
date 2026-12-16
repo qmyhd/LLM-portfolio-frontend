@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, memo } from 'react';
+import { token } from '@/lib/theme';
 
 interface TradingViewChartProps {
   symbol: string;
@@ -78,8 +79,8 @@ function TradingViewChartInner({
       save_image: true,
       hide_volume: false,
       // Use dark background matching our theme
-      backgroundColor: theme === 'dark' ? '#1a1a1a' : '#ffffff',
-      gridColor: theme === 'dark' ? '#2a2d31' : '#e0e0e0',
+      backgroundColor: theme === 'dark' ? token('overlay', 1, container) : 'rgba(255, 255, 255, 1)',
+      gridColor: theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.08)',
       // Studies to display
       studies: ['Volume@tv-basicstudies'],
       // Additional options

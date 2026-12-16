@@ -111,7 +111,7 @@ export function PortfolioRiskCard() {
       {/* Sector Exposure */}
       {topSectors.length > 0 && (
         <div className="mt-3 pt-3 border-t border-border">
-          <span className="text-[10px] uppercase text-foreground-subtle tracking-wide">Top Sectors</span>
+          <span className="text-2xs text-foreground-subtle">Top Sectors</span>
           <div className="mt-1.5 space-y-1">
             {topSectors.map(([sector, weight]) => (
               <div key={sector} className="flex justify-between text-xs">

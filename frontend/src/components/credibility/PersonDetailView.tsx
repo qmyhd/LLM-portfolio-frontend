@@ -63,7 +63,7 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[10px] px-2 py-0.5 rounded bg-background-tertiary text-foreground-muted uppercase tracking-wider">
+          <span className="text-2xs px-2 py-0.5 rounded bg-background-tertiary text-foreground-muted capitalize">
             {person.status}
           </span>
           {onEdit && (
@@ -81,20 +81,20 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
 
       {person.bio && (
         <div>
-          <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1">Bio</p>
+          <p className="text-xs text-foreground-muted mb-1">Bio</p>
           <p className="text-sm text-foreground whitespace-pre-wrap">{person.bio}</p>
         </div>
       )}
 
       {person.notes && (
         <div>
-          <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1">Notes</p>
+          <p className="text-xs text-foreground-muted mb-1">Notes</p>
           <p className="text-sm text-foreground-muted whitespace-pre-wrap">{person.notes}</p>
         </div>
       )}
 
       <div>
-        <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1">Tiers</p>
+        <p className="text-xs text-foreground-muted mb-1">Tiers</p>
         {person.tiers.length === 0 ? (
           <p className="text-xs text-foreground-subtle">No tiers assigned.</p>
         ) : (
@@ -104,7 +104,7 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
                 <span className="font-mono font-semibold w-6">{t.tier}</span>
                 <span className="text-foreground-muted">{t.categorySlug}</span>
                 {t.muted && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-background-tertiary text-foreground-muted">
+                  <span className="text-2xs px-1.5 py-0.5 rounded bg-background-tertiary text-foreground-muted capitalize">
                     muted
                   </span>
                 )}
@@ -118,7 +118,7 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
       </div>
 
       <div>
-        <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1">Identities</p>
+        <p className="text-xs text-foreground-muted mb-1">Identities</p>
         {person.identities.length === 0 ? (
           <p className="text-xs text-foreground-subtle">No linked identities.</p>
         ) : (
@@ -127,7 +127,7 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
               <li key={id.id} className="flex items-center gap-2 text-sm">
                 <span className="text-foreground-muted">{id.platform}</span>
                 <span className="font-mono text-foreground">{id.handle ?? id.platformUserId}</span>
-                <span className={clsx('text-[10px] px-1.5 py-0.5 rounded', matchBadge(id.matchStatus))}>
+                <span className={clsx('text-2xs px-1.5 py-0.5 rounded', matchBadge(id.matchStatus))}>
                   {id.matchStatus}
                 </span>
               </li>
@@ -137,7 +137,7 @@ export function PersonDetailView({ personId, onEdit, onClose }: PersonDetailView
       </div>
 
       <div>
-        <p className="text-xs uppercase tracking-wider text-foreground-muted mb-1">Revision history</p>
+        <p className="text-xs text-foreground-muted mb-1">Revision history</p>
         {revLoading ? (
           <Skeleton.Line className="h-3 w-full" />
         ) : revisions.length === 0 ? (

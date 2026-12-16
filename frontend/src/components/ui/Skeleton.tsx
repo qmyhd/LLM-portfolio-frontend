@@ -1,22 +1,23 @@
-'use client';
-
 import { clsx } from 'clsx';
 
 interface SkeletonProps {
   className?: string;
 }
 
-// Base skeleton bar -- configurable via className for h/w
+/*
+ * Placeholders for content that is on its way. They stay invisible for 150 ms
+ * (see `.skeleton` in globals.css), so fast answers never flash one. Give each
+ * the exact size of what replaces it: nothing may move when the data lands.
+ */
+
 function Line({ className }: SkeletonProps) {
-  return <div className={clsx('skeleton rounded', className)} />;
+  return <span aria-hidden="true" className={clsx('skeleton block', className)} />;
 }
 
-// Circular skeleton
 function Circle({ className }: SkeletonProps) {
-  return <div className={clsx('skeleton rounded-full', className)} />;
+  return <span aria-hidden="true" className={clsx('skeleton block rounded-full', className)} />;
 }
 
-// Card-shaped skeleton with header + body lines
 function Card({ className }: SkeletonProps) {
   return (
     <div className={clsx('card p-4 space-y-3', className)}>
@@ -27,24 +28,16 @@ function Card({ className }: SkeletonProps) {
   );
 }
 
-// Table row skeleton -- mimics a data row with multiple columns
 function TableRow({ className, cols = 4 }: SkeletonProps & { cols?: number }) {
   return (
     <div className={clsx('flex items-center gap-4 py-3 px-4', className)}>
       {Array.from({ length: cols }).map((_, i) => (
-        <Line
-          key={i}
-          className={clsx(
-            'h-4',
-            i === 0 ? 'w-24' : i === cols - 1 ? 'w-16' : 'w-20 flex-1'
-          )}
-        />
+        <Line key={i} className={clsx('h-4', i === 0 ? 'w-24' : i === cols - 1 ? 'w-16' : 'w-20 flex-1')} />
       ))}
     </div>
   );
 }
 
-// List item skeleton -- icon circle + text lines
 function ListItem({ className }: SkeletonProps) {
   return (
     <div className={clsx('flex items-center gap-3 py-2', className)}>
@@ -57,11 +50,17 @@ function ListItem({ className }: SkeletonProps) {
   );
 }
 
-// Export as namespace-style
-export const Skeleton = {
-  Line,
-  Circle,
-  Card,
-  TableRow,
-  ListItem,
-};
+/** `rows` blocks of one fixed height, for lists and tables. */
+function Rows({ rows = 5, height = 44, className }: SkeletonProps & { rows?: number; height?: number }) {
+  return (
+    <div className={className} role="status" aria-label="Loading">
+      {Array.from({ length: rows }).map((_, i) => (
+        <div key={i} style={{ height }} className="flex items-center">
+          <Line className="h-4 w-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const Skeleton = { Line, Circle, Card, TableRow, ListItem, Rows };

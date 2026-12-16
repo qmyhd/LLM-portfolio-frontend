@@ -212,7 +212,7 @@ export function HoldingsTable() {
         <p className="text-foreground-muted text-xs mb-3">{error.message}</p>
         <button
           onClick={refresh}
-          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           <ArrowPathIcon className="w-3 h-3" />
           Retry
@@ -252,9 +252,9 @@ export function HoldingsTable() {
                 key={opt.value}
                 onClick={() => setFilter(opt.value)}
                 className={clsx(
-                  'px-2.5 py-1 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md transition-colors',
+                  'px-2.5 py-1 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md',
                   filter === opt.value
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-on-bright'
                     : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',
                 )}
               >
@@ -278,7 +278,7 @@ export function HoldingsTable() {
                   scope="col"
                   onClick={col.sortable ? () => handleSort(col.key) : undefined}
                   className={clsx(
-                    'px-3 h-10 text-[11px] font-medium uppercase tracking-wider whitespace-nowrap',
+                    'px-3 h-10 text-[11px] font-medium whitespace-nowrap',
                     col.align === 'left' ? 'text-left' : 'text-right',
                     col.hideClass,
                     col.sortable && 'cursor-pointer select-none hover:text-foreground',
@@ -295,11 +295,11 @@ export function HoldingsTable() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border stagger-fade-in">
+          <tbody className="divide-y divide-border">
             {visiblePositions.map(row => (
               <tr
                 key={row.symbol}
-                className="hover:bg-background-hover transition-colors"
+                className="hover:bg-background-hover"
               >
                 {/* Sparkline */}
                 <td className="hidden sm:table-cell px-2 py-2.5">
@@ -314,7 +314,7 @@ export function HoldingsTable() {
                 <td className="px-3 py-2.5">
                   <Link
                     href={stockHref(row.symbol, bucket)}
-                    className="block min-h-[40px] hover:text-primary transition-colors"
+                    className="block min-h-[40px] hover:text-primary"
                   >
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-mono font-semibold text-sm">{row.symbol}</span>
@@ -337,7 +337,7 @@ export function HoldingsTable() {
                     {row.weightText}
                   </div>
                   {showShares && row.quantityText !== null && (
-                    <div className="sm:hidden text-[10px] text-foreground-muted font-mono tabular-nums mt-0.5">
+                    <div className="sm:hidden text-2xs text-foreground-muted font-mono tabular-nums mt-0.5">
                       {row.quantityText} shares
                     </div>
                   )}
@@ -355,7 +355,7 @@ export function HoldingsTable() {
                     {row.plText}
                   </span>
                   {row.avgCost !== null && (
-                    <div className="text-[10px] text-foreground-muted font-mono tabular-nums mt-0.5">
+                    <div className="text-2xs text-foreground-muted font-mono tabular-nums mt-0.5">
                       AVG {row.avgCostText}
                     </div>
                   )}
@@ -408,7 +408,7 @@ export function HoldingsTable() {
         {hasMore && (
           <button
             onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-            className="min-h-[40px] px-2 text-xs font-medium text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+            className="min-h-[40px] px-2 text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
             Show more
           </button>

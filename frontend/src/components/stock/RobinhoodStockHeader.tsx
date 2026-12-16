@@ -103,7 +103,7 @@ export function RobinhoodStockHeader({
         {/* Favorite button */}
         <button
           onClick={onToggleFavorite}
-          className="p-1.5 rounded-lg hover:bg-background-tertiary transition-colors"
+          className="p-1.5 rounded-lg hover:bg-background-tertiary"
           title={isFavorite ? 'Remove from watchlist' : 'Add to watchlist'}
         >
           {isFavorite ? (

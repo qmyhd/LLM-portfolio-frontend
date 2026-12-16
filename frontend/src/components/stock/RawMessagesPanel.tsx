@@ -122,7 +122,7 @@ export function RawMessagesPanel({ ticker }: RawMessagesPanelProps) {
           <button
             onClick={() => fetchMessages(true)}
             disabled={loadingMore}
-            className="text-sm text-primary hover:text-primary/80 transition-colors"
+            className="text-sm text-primary hover:text-primary/80"
           >
             {loadingMore ? 'Loading...' : 'Load more messages'}
           </button>
@@ -152,7 +152,7 @@ function RawMessageCard({ msg, formatTime }: { msg: RawMessage; formatTime: (t: 
   };
 
   return (
-    <div className="p-3 rounded-lg bg-background-tertiary hover:bg-background-tertiary/80 transition-colors">
+    <div className="p-3 rounded-lg bg-background-tertiary hover:bg-background-tertiary/80">
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
@@ -178,7 +178,7 @@ function RawMessageCard({ msg, formatTime }: { msg: RawMessage; formatTime: (t: 
         ) : <span />}
         <button
           onClick={toggleContext}
-          className="flex items-center gap-1 text-xs text-foreground-muted hover:text-primary transition-colors"
+          className="flex items-center gap-1 text-xs text-foreground-muted hover:text-primary"
         >
           {contextLoading ? (
             <span className="animate-pulse">Loading...</span>

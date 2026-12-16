@@ -57,7 +57,7 @@ export function TopMovers() {
         <p className="text-foreground-muted text-xs mb-3">{error.message}</p>
         <button
           onClick={refresh}
-          className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           <ArrowPathIcon className="w-3 h-3" />
           Retry
@@ -98,12 +98,12 @@ export function TopMovers() {
             <ArrowTrendingUpIcon className="w-4 h-4 text-profit" />
             <span className="text-sm font-medium text-profit">Gainers</span>
           </div>
-          <div className="space-y-2 stagger-fade-in">
+          <div className="space-y-2">
             {gainers.map((item) => (
               <Link
                 key={item.symbol}
                 href={stockHref(item.symbol, bucket)}
-                className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-background-hover transition-colors"
+                className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-background-hover"
               >
                 <span className="font-mono font-semibold">{item.symbol}</span>
                 <div className="w-14 h-5 flex-shrink-0">
@@ -139,12 +139,12 @@ export function TopMovers() {
             <ArrowTrendingDownIcon className="w-4 h-4 text-loss" />
             <span className="text-sm font-medium text-loss">Losers</span>
           </div>
-          <div className="space-y-2 stagger-fade-in">
+          <div className="space-y-2">
             {losers.map((item) => (
               <Link
                 key={item.symbol}
                 href={stockHref(item.symbol, bucket)}
-                className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-background-hover transition-colors"
+                className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-background-hover"
               >
                 <span className="font-mono font-semibold">{item.symbol}</span>
                 <div className="w-14 h-5 flex-shrink-0">

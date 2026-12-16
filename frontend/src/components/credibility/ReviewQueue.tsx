@@ -97,14 +97,14 @@ export function ReviewQueue({ people, onLinked }: ReviewQueueProps) {
                 <span className="font-mono text-sm truncate">{item.handle || item.platformUserId}</span>
                 {item.matchStatus ? (
                   <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded font-medium ${
+                    className={`text-2xs px-1.5 py-0.5 rounded font-medium ${
                       MATCH_BADGE[item.matchStatus] || MATCH_BADGE.suggested
                     }`}
                   >
                     {item.matchStatus}
                   </span>
                 ) : (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-400">
+                  <span className="text-2xs px-1.5 py-0.5 rounded bg-zinc-500/15 text-zinc-400">
                     no identity
                   </span>
                 )}

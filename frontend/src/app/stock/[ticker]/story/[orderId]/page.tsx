@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import { TradeStoryView } from '@/components/trade-story/TradeStoryView';
 import { normalizeTicker } from '@/lib/ticker';
 import { storyPath, queryString } from '../story-path';
@@ -28,14 +27,8 @@ export default async function TradeStoryPage({ params, searchParams }: StoryPage
   }
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <TopBar currentTicker={symbol} />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden bg-[#0E1421]">
-          <TradeStoryView ticker={symbol} orderId={id} />
-        </main>
-      </div>
-    </div>
+    <Page width="full">
+      <TradeStoryView ticker={symbol} orderId={id} />
+    </Page>
   );
 }

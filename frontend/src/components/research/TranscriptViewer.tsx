@@ -48,7 +48,7 @@ export function TranscriptViewer({
             key={`${row.start}-${i}`}
             ref={active ? activeRef : undefined}
             className={clsx(
-              'group flex gap-2 rounded-md px-2 py-1.5 border-l-2 transition-colors',
+              'group flex gap-2 rounded-md px-2 py-1.5 border-l-2',
               selected
                 ? 'bg-primary/10 border-primary'
                 : active

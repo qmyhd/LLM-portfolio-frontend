@@ -32,9 +32,9 @@ export function TimeRangeTabs<T extends string>({
           key={r}
           onClick={() => onChange(r)}
           className={clsx(
-            'px-3 py-1 text-xs font-medium rounded-md transition-colors',
+            'px-3 py-1 text-xs font-medium rounded-md',
             value === r
-              ? 'bg-primary text-white'
+              ? 'bg-primary text-on-bright'
               : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',
           )}
         >

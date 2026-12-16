@@ -61,7 +61,7 @@ export function Select({
         onClick={() => setOpen((prev) => !prev)}
         className={clsx(
           'flex items-center justify-between gap-2 w-full bg-background-secondary border border-border rounded-md text-foreground cursor-pointer',
-          'focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-colors',
+          'focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent',
           size === 'sm' ? 'px-2 py-1 text-xs' : 'px-3 py-2 text-sm',
         )}
       >
@@ -74,7 +74,7 @@ export function Select({
       </button>
 
       {open && (
-        <div className="absolute top-full left-0 w-full mt-1 bg-background-elevated border border-border rounded-md shadow-lg overflow-hidden z-50 fade-in-data">
+        <div className="absolute top-full left-0 w-full mt-1 bg-overlay border border-border rounded-md shadow-float overflow-hidden z-50 fade-in-data">
           {options.map((option) => (
             <button
               key={option.value}
@@ -84,7 +84,7 @@ export function Select({
                 setOpen(false);
               }}
               className={clsx(
-                'w-full text-left px-3 py-2 text-sm hover:bg-background-hover cursor-pointer transition-colors',
+                'w-full text-left px-3 py-2 text-sm hover:bg-background-hover cursor-pointer',
                 option.value === value && 'bg-primary/10 text-primary',
               )}
             >

@@ -69,14 +69,14 @@ export function TradeRecap() {
         <h2 className="text-lg font-semibold">Recent Trades</h2>
         <Link
           href="/portfolio/activity"
-          className="text-sm text-primary hover:text-primary-hover transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="text-sm text-primary hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           View All &rarr;
         </Link>
       </div>
 
       {/* Trade list */}
-      <div className="p-4 space-y-2 stagger-fade-in">
+      <div className="p-4 space-y-2">
         {trades.map((trade) => (
           <BlossomTradeCard key={trade.id} trade={trade} compact showSymbol />
         ))}

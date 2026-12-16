@@ -34,14 +34,14 @@ export function BucketEmptyState() {
       <div className="mt-5 flex items-center justify-center gap-3">
         <Link
           href="/settings"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-bright text-sm font-medium hover:bg-primary/90"
         >
           <Cog6ToothIcon className="w-4 h-4" />
           Open Settings
         </Link>
         <Link
           href="/portfolio"
-          className="text-sm text-foreground-muted hover:text-foreground transition-colors"
+          className="text-sm text-foreground-muted hover:text-foreground"
         >
           Back to all buckets
         </Link>

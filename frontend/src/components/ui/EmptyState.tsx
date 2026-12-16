@@ -1,5 +1,3 @@
-'use client';
-
 import type { ComponentType, SVGProps } from 'react';
 import { clsx } from 'clsx';
 
@@ -14,19 +12,15 @@ interface EmptyStateProps {
   className?: string;
 }
 
+/** Nothing to show, and why. */
 export function EmptyState({ icon: Icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={clsx('flex flex-col items-center justify-center py-8 px-4 text-center fade-in-data', className)}>
-      {Icon && <Icon className="h-10 w-10 text-foreground-muted/50 mb-3" />}
-      <p className="text-sm font-medium text-foreground-muted">{title}</p>
-      {description && (
-        <p className="text-xs text-foreground-subtle mt-1">{description}</p>
-      )}
+    <div className={clsx('flex flex-col items-center justify-center px-4 py-8 text-center', className)}>
+      {Icon && <Icon className="mb-3 h-8 w-8 text-foreground-subtle" />}
+      <p className="text-sm font-medium text-foreground">{title}</p>
+      {description && <p className="mt-1 max-w-sm text-[13px] text-foreground-muted">{description}</p>}
       {action && (
-        <button
-          onClick={action.onClick}
-          className="mt-3 text-xs text-primary hover:text-primary/80 transition-colors"
-        >
+        <button type="button" onClick={action.onClick} className="btn-secondary mt-4">
           {action.label}
         </button>
       )}

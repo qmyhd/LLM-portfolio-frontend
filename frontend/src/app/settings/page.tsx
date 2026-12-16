@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import {
   Cog6ToothIcon,
   LinkIcon,
@@ -125,7 +124,7 @@ function TradeStoriesSection() {
           <button
             onClick={handleSave}
             disabled={saving}
-            className="min-h-[40px] rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
+            className="min-h-[40px] rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-on-bright disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>
@@ -207,167 +206,159 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex items-center gap-3 mb-8">
-              <Cog6ToothIcon className="h-8 w-8 text-foreground-muted" />
-              <h1 className="text-2xl font-bold text-foreground">Settings</h1>
-            </div>
-
-            {sessionStatus === 'loading' && <Skeleton.Card />}
-
-            {sessionStatus !== 'loading' && !isOwner && (
-              <p className="text-sm text-foreground-muted">
-                Settings are managed by the site owner.
-              </p>
-            )}
-
-            {isOwner && (
-              <>
-            {/* Users and access */}
-            <section className="mb-8">
-              <Link
-                href="/settings/users"
-                className="card flex items-center gap-3 p-4 transition-colors hover:border-border-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[56px]"
-              >
-                <UsersIcon className="h-6 w-6 flex-shrink-0 text-foreground-muted" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium text-foreground">Users and access</p>
-                  <p className="text-sm text-foreground-muted">
-                    Approve sign-ins and manage who can see the site.
-                  </p>
-                </div>
-                {pendingCount > 0 && (
-                  <span className="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-status-warning/10 text-status-warning">
-                    {pendingCount} waiting
-                  </span>
-                )}
-                <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-foreground-subtle" />
-              </Link>
-            </section>
-
-            {/* Brokerage Connections */}
-            <section className="mb-8">
-              <h2 className="text-lg font-semibold text-foreground mb-4">
-                Brokerage Connections
-              </h2>
-
-              {isLoading && (
-                <p className="text-foreground-muted text-sm">
-                  Loading connections...
-                </p>
-              )}
-
-              {error && (
-                <p className="text-loss text-sm">Failed to load connections.</p>
-              )}
-
-              {data?.connections?.map((conn) => {
-                const config =
-                  STATUS_CONFIG[conn.connectionStatus] ??
-                  STATUS_CONFIG.connected;
-                const StatusIcon = config.icon;
-                const isUpdating = !!updating[conn.accountId];
-                const rowError = updateError[conn.accountId];
-
-                return (
-                  <div
-                    key={conn.accountId}
-                    className="card flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 mb-2 gap-3"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-foreground truncate">
-                        {conn.institutionName || 'Unknown Brokerage'}
-                      </p>
-                      <p className="text-sm text-foreground-muted truncate">
-                        {conn.name || conn.accountId}
-                      </p>
-                      {conn.errorMessage && (
-                        <p className="text-xs text-loss flex items-center gap-1 mt-1">
-                          <ExclamationTriangleIcon className="h-3 w-3 flex-shrink-0" />
-                          <span className="truncate">{conn.errorMessage}</span>
-                        </p>
-                      )}
-                      {conn.lastSync && (
-                        <p className="text-xs text-foreground-muted mt-0.5">
-                          Last sync: {new Date(conn.lastSync).toLocaleString()}
-                        </p>
-                      )}
-                      {rowError && (
-                        <p className="text-xs text-loss mt-1">{rowError}</p>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3 sm:ml-4 sm:flex-shrink-0">
-                      <label className="flex items-center gap-2 text-xs text-foreground-muted">
-                        Bucket
-                        <select
-                            // Default to 'other' if the backend returns a
-                            // null/missing bucket (shouldn't happen with the
-                            // server-side COALESCE, but be defensive).
-                            value={conn.bucket ?? 'other'}
-                            disabled={isUpdating}
-                            onChange={(e) =>
-                              handleBucketChange(
-                                conn.accountId,
-                                e.target.value as BucketName,
-                              )
-                            }
-                            className="bg-background-secondary border border-border rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
-                          >
-                            {BUCKET_NAMES.map((b) => (
-                              <option key={b} value={b}>
-                                {BUCKET_LABELS[b]}
-                              </option>
-                            ))}
-                          </select>
-                      </label>
-                      <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${config.color}`}
-                      >
-                        <StatusIcon className="h-3 w-3" />
-                        {config.label}
-                      </span>
-                      {conn.connectionStatus !== 'connected' && (
-                        <button
-                          onClick={handleReconnect}
-                          className="text-xs text-primary hover:underline flex items-center gap-1"
-                        >
-                          <LinkIcon className="h-3 w-3" />
-                          Reconnect
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              <p className="mt-3 text-xs text-foreground-muted">
-                Buckets classify accounts by trading strategy. Filters on positions,
-                trades, risk, and analysis are applied per bucket. Reassigning is
-                retroactive — past data immediately re-labels to the new bucket.
-              </p>
-
-              {!isLoading && !data?.connections?.length && !error && (
-                <button
-                  onClick={handleReconnect}
-                  className="w-full p-4 border border-dashed border-border rounded-lg text-foreground-muted hover:border-primary hover:text-primary transition"
-                >
-                  + Connect a Brokerage
-                </button>
-              )}
-
-            </section>
-
-            <TradeStoriesSection />
-              </>
-            )}
-          </div>
-        </main>
+    <Page width="narrow">
+      <div className="flex items-center gap-3 mb-8">
+        <Cog6ToothIcon className="h-8 w-8 text-foreground-muted" />
+        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
       </div>
-    </div>
+
+      {sessionStatus === 'loading' && <Skeleton.Card />}
+
+      {sessionStatus !== 'loading' && !isOwner && (
+        <p className="text-sm text-foreground-muted">
+          Settings are managed by the site owner.
+        </p>
+      )}
+
+      {isOwner && (
+        <>
+      {/* Users and access */}
+      <section className="mb-8">
+        <Link
+          href="/settings/users"
+          className="card flex items-center gap-3 p-4 hover:border-border-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary min-h-[56px]"
+        >
+          <UsersIcon className="h-6 w-6 flex-shrink-0 text-foreground-muted" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium text-foreground">Users and access</p>
+            <p className="text-sm text-foreground-muted">
+              Approve sign-ins and manage who can see the site.
+            </p>
+          </div>
+          {pendingCount > 0 && (
+            <span className="inline-flex flex-shrink-0 items-center px-2 py-0.5 rounded-full text-xs font-medium bg-status-warning/10 text-status-warning">
+              {pendingCount} waiting
+            </span>
+          )}
+          <ChevronRightIcon className="h-4 w-4 flex-shrink-0 text-foreground-subtle" />
+        </Link>
+      </section>
+
+      {/* Brokerage Connections */}
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold text-foreground mb-4">
+          Brokerage Connections
+        </h2>
+
+        {isLoading && (
+          <p className="text-foreground-muted text-sm">
+            Loading connections...
+          </p>
+        )}
+
+        {error && (
+          <p className="text-loss text-sm">Failed to load connections.</p>
+        )}
+
+        {data?.connections?.map((conn) => {
+          const config =
+            STATUS_CONFIG[conn.connectionStatus] ??
+            STATUS_CONFIG.connected;
+          const StatusIcon = config.icon;
+          const isUpdating = !!updating[conn.accountId];
+          const rowError = updateError[conn.accountId];
+
+          return (
+            <div
+              key={conn.accountId}
+              className="card flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 mb-2 gap-3"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-foreground truncate">
+                  {conn.institutionName || 'Unknown Brokerage'}
+                </p>
+                <p className="text-sm text-foreground-muted truncate">
+                  {conn.name || conn.accountId}
+                </p>
+                {conn.errorMessage && (
+                  <p className="text-xs text-loss flex items-center gap-1 mt-1">
+                    <ExclamationTriangleIcon className="h-3 w-3 flex-shrink-0" />
+                    <span className="truncate">{conn.errorMessage}</span>
+                  </p>
+                )}
+                {conn.lastSync && (
+                  <p className="text-xs text-foreground-muted mt-0.5">
+                    Last sync: {new Date(conn.lastSync).toLocaleString()}
+                  </p>
+                )}
+                {rowError && (
+                  <p className="text-xs text-loss mt-1">{rowError}</p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 sm:ml-4 sm:flex-shrink-0">
+                <label className="flex items-center gap-2 text-xs text-foreground-muted">
+                  Bucket
+                  <select
+                      // Default to 'other' if the backend returns a
+                      // null/missing bucket (shouldn't happen with the
+                      // server-side COALESCE, but be defensive).
+                      value={conn.bucket ?? 'other'}
+                      disabled={isUpdating}
+                      onChange={(e) =>
+                        handleBucketChange(
+                          conn.accountId,
+                          e.target.value as BucketName,
+                        )
+                      }
+                      className="bg-background-secondary border border-border rounded-md px-2 py-1 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60"
+                    >
+                      {BUCKET_NAMES.map((b) => (
+                        <option key={b} value={b}>
+                          {BUCKET_LABELS[b]}
+                        </option>
+                      ))}
+                    </select>
+                </label>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${config.color}`}
+                >
+                  <StatusIcon className="h-3 w-3" />
+                  {config.label}
+                </span>
+                {conn.connectionStatus !== 'connected' && (
+                  <button
+                    onClick={handleReconnect}
+                    className="text-xs text-primary hover:underline flex items-center gap-1"
+                  >
+                    <LinkIcon className="h-3 w-3" />
+                    Reconnect
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+
+        <p className="mt-3 text-xs text-foreground-muted">
+          Buckets classify accounts by trading strategy. Filters on positions,
+          trades, risk, and analysis are applied per bucket. Reassigning is
+          retroactive — past data immediately re-labels to the new bucket.
+        </p>
+
+        {!isLoading && !data?.connections?.length && !error && (
+          <button
+            onClick={handleReconnect}
+            className="w-full p-4 border border-dashed border-border rounded-lg text-foreground-muted hover:border-primary hover:text-primary transition"
+          >
+            + Connect a Brokerage
+          </button>
+        )}
+
+      </section>
+
+      <TradeStoriesSection />
+        </>
+      )}
+    </Page>
   );
 }

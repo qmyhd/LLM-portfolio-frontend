@@ -1,24 +1,25 @@
 /**
- * Trade-story palette (exact hex from the design's Global Constraints, plus
- * the mockup's neutral greys). The same values are in tailwind.config.ts as
- * the `story` colour group; SVG drawing reads them from here.
+ * Trade-story palette for SVG drawing. Each entry reads a token from
+ * globals.css; the `story` colour group in tailwind.config.ts reads the same
+ * ones. These are CSS values: fine in SVG attributes, not for canvas.
  */
 export const STORY = {
-  bg: "#0E1421",
-  panel: "#141B2B",
-  panel2: "#1A2336",
-  rule: "#26314A",
-  rule2: "#1F2940",
-  ink: "#ECE7DB",
-  muted: "#8F99AE",
-  /** the muted gap connector, axis labels (4.5:1 on the panel colours) */
-  faint: "#818BA5",
-  price: "#ECE7DB",
-  note: "#F4B740",
-  buy: "#46C7AE",
-  sell: "#EE7B63",
-  level: "#A7B1FF",
-  tip: "#0A0F19",
+  /** halo around markers and the text inside filled ones */
+  bg: "rgb(var(--c-on-bright))",
+  panel: "rgb(var(--c-panel) / .66)",
+  panel2: "rgb(255 255 255 / .08)",
+  rule: "rgb(255 255 255 / .17)",
+  rule2: "rgb(255 255 255 / .12)",
+  ink: "rgb(var(--c-ink))",
+  muted: "rgb(var(--c-muted))",
+  /** the muted gap connector, axis labels */
+  faint: "rgb(var(--c-subtle))",
+  price: "rgb(var(--c-ink))",
+  note: "rgb(var(--c-note))",
+  buy: "rgb(var(--c-up))",
+  sell: "rgb(var(--c-down))",
+  level: "rgb(var(--c-level))",
+  tip: "rgb(var(--c-overlay))",
 } as const;
 
 /** SVG font sizes (px). Every chart label stays at 11 or more. */

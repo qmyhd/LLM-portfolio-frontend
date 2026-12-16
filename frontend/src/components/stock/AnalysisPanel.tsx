@@ -51,7 +51,7 @@ function ConfidenceBar({ value }: { value: number }) {
   return (
     <div className="h-1.5 w-full bg-background-tertiary rounded-full overflow-hidden">
       <div
-        className="h-full bg-primary rounded-full transition-all"
+        className="h-full bg-primary rounded-full"
         style={{ width: `${Math.round(value * 100)}%` }}
       />
     </div>
@@ -181,7 +181,7 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
             <button
               onClick={() => fetchAnalysis(true)}
               disabled={refreshing}
-              className="p-1.5 rounded-md hover:bg-background-tertiary text-foreground-muted hover:text-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-background-tertiary text-foreground-muted hover:text-foreground"
               title="Refresh analysis"
             >
               <ArrowPathIcon className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
@@ -226,7 +226,7 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
 
       {/* Agent Signals */}
       <div className="space-y-2">
-        <h4 className="text-xs font-medium text-foreground-muted uppercase tracking-wide">
+        <h4 className="text-xs font-medium text-foreground-muted">
           Agent Breakdown ({report.agent_signals.length})
         </h4>
         {report.agent_signals.map((signal) => (
@@ -240,7 +240,7 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
       {/* Topic tags (credibility routing) */}
 
       {/* Metadata */}
-      <div className="text-[10px] text-foreground-subtle space-y-0.5 pt-2 border-t border-border">
+      <div className="text-2xs text-foreground-subtle space-y-0.5 pt-2 border-t border-border">
         <div>Model: {report.model_used}</div>
         <div>Sources: {dataSources(report).join(', ')}</div>
         <div>Computed: {new Date(report.computed_at).toLocaleString()}</div>

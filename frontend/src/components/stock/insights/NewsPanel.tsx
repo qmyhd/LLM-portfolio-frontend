@@ -49,10 +49,10 @@ export function NewsPanel({ ticker }: NewsPanelProps) {
           href={href ?? '#'}
           target="_blank"
           rel="noopener noreferrer"
-          className="block p-3 rounded-lg border border-border/50 hover:border-border hover:bg-background-tertiary transition-colors group"
+          className="block p-3 rounded-lg border border-border/50 hover:border-border hover:bg-background-tertiary group"
         >
           <div className="flex items-start justify-between gap-2">
-            <h4 className="text-sm font-medium text-foreground leading-snug line-clamp-2 group-hover:text-primary transition-colors">
+            <h4 className="text-sm font-medium text-foreground leading-snug line-clamp-2 group-hover:text-primary">
               {article.title}
             </h4>
             {href && (

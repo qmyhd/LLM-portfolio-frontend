@@ -20,7 +20,7 @@ export function PersonCard({ detail, category, needsAttention, selected, onSelec
       type="button"
       onClick={() => onSelect(detail.id)}
       className={clsx(
-        'w-full text-left px-3 py-2 rounded-md border transition-colors',
+        'w-full text-left px-3 py-2 rounded-md border',
         selected
           ? 'border-primary bg-primary/10'
           : 'border-border bg-background-secondary hover:bg-background-hover',
@@ -40,7 +40,7 @@ export function PersonCard({ detail, category, needsAttention, selected, onSelec
           <span className="text-xs text-foreground-muted truncate">{detail.role}</span>
         )}
         {muted && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-background-tertiary text-foreground-muted">
+          <span className="text-2xs px-1.5 py-0.5 rounded bg-background-tertiary text-foreground-muted">
             muted
           </span>
         )}

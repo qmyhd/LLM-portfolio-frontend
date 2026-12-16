@@ -15,10 +15,7 @@ import {
   ExclamationTriangleIcon,
   XCircleIcon,
 } from '@heroicons/react/24/outline';
-import { Suspense } from 'react';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
-import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
+import { Page } from '@/components/layout/Page';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
 import { AssetBadge } from '@/components/ui/AssetBadge';
@@ -174,16 +171,7 @@ export default function PositionsPage() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-    <div className="max-w-7xl mx-auto space-y-6">
-      <Suspense fallback={<div className="h-9 mb-4 border-b border-border" aria-hidden />}>
-        <BucketSwitcher />
-      </Suspense>
-
+    <Page className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -437,7 +425,7 @@ export default function PositionsPage() {
                       <Link
                         href={stockHref(pos.symbol, bucket)}
                         aria-label={`${pos.symbol} chart`}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded text-foreground-muted hover:bg-background-tertiary hover:text-foreground"
                       >
                         <ChartBarIcon className="h-4 w-4" />
                       </Link>
@@ -474,9 +462,6 @@ export default function PositionsPage() {
           </div>
         </div>
       )}
-    </div>
-        </main>
-      </div>
-    </div>
+    </Page>
   );
 }

@@ -271,7 +271,7 @@ export function PersonProfileEditor({ personId, onSaved, onCancel }: PersonProfi
       {/* Tiers editor */}
       <div className="border-t border-border pt-3 space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-xs uppercase tracking-wider text-foreground-muted">Tiers</p>
+          <p className="text-xs text-foreground-muted">Tiers</p>
           <button onClick={addTier} className="text-xs text-primary hover:underline">
             + Add tier
           </button>
@@ -331,7 +331,7 @@ export function PersonProfileEditor({ personId, onSaved, onCancel }: PersonProfi
       {/* Identities (edit mode only) */}
       {!isCreate && (
         <div className="border-t border-border pt-3 space-y-2">
-          <p className="text-xs uppercase tracking-wider text-foreground-muted">Identities</p>
+          <p className="text-xs text-foreground-muted">Identities</p>
           {idErr && <p className="text-sm text-loss">{idErr}</p>}
           {(person?.identities ?? []).length === 0 ? (
             <p className="text-xs text-foreground-subtle">No linked identities.</p>
@@ -343,7 +343,7 @@ export function PersonProfileEditor({ personId, onSaved, onCancel }: PersonProfi
                   <span className="font-mono text-foreground">{id.handle ?? id.platformUserId}</span>
                   <span
                     className={clsx(
-                      'text-[10px] px-1.5 py-0.5 rounded',
+                      'text-2xs px-1.5 py-0.5 rounded',
                       MATCH_STATUS_COLORS[id.matchStatus] ?? MATCH_STATUS_COLORS._default,
                     )}
                   >
@@ -398,7 +398,7 @@ export function PersonProfileEditor({ personId, onSaved, onCancel }: PersonProfi
       {!isCreate && (
         <div className="border-t border-border pt-3 space-y-1">
           <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wider text-foreground-muted">Revision history</p>
+            <p className="text-xs text-foreground-muted">Revision history</p>
             <button
               onClick={() => refreshRevisions()}
               className="text-xs text-foreground-muted hover:text-foreground"
@@ -414,7 +414,7 @@ export function PersonProfileEditor({ personId, onSaved, onCancel }: PersonProfi
                 <summary className="cursor-pointer">
                   {r.createdAt ? r.createdAt.slice(0, 19).replace('T', ' ') : 'unknown date'}
                 </summary>
-                <pre className="mt-1 p-2 bg-background-tertiary rounded overflow-x-auto text-[10px] text-foreground-subtle">
+                <pre className="mt-1 p-2 bg-background-tertiary rounded overflow-x-auto text-2xs text-foreground-subtle">
                   {JSON.stringify(r.snapshot, null, 2)}
                 </pre>
               </details>

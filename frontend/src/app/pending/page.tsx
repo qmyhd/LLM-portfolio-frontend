@@ -16,7 +16,7 @@ const MESSAGE_STILL_PENDING = 'Not approved yet. Try again later.';
 const MESSAGE_FAILED = "Couldn't check right now. Try again in a moment.";
 
 const buttonBase =
-  'w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl font-semibold transition-colors ' +
+  'w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl font-semibold ' +
   'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5865f2] ' +
   'focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e1a] ' +
   'aria-disabled:opacity-60 aria-disabled:cursor-not-allowed motion-reduce:transition-none';

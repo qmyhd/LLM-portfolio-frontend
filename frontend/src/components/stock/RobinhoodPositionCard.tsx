@@ -95,7 +95,7 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
       {/* Header */}
       <div className="flex items-center gap-2 text-foreground-muted mb-3">
         <BanknotesIcon className="h-4 w-4" />
-        <span className="text-xs font-semibold uppercase tracking-wider">{positionLabel}</span>
+        <span className="text-xs font-semibold">{positionLabel}</span>
       </div>
 
       {/* Hero: Total Return % */}
@@ -110,22 +110,22 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
           Shares appear only when the server sent them (owner). */}
       <div className="grid grid-cols-2 gap-px bg-border rounded-lg overflow-hidden mb-3">
         {model.sharesText !== null && (
-          <div className="bg-background p-3">
+          <div className="bg-background-tertiary p-3">
             <p className="text-lg font-bold font-mono tabular-nums">{model.sharesText}</p>
             <p className="text-xs text-foreground-muted mt-0.5">Shares</p>
           </div>
         )}
-        <div className="bg-background p-3">
+        <div className="bg-background-tertiary p-3">
           <p className={`text-lg font-bold font-mono tabular-nums ${signTextClass(model.todaySign)}`}>
             {model.todayText}
           </p>
           <p className="text-xs text-foreground-muted mt-0.5">Today</p>
         </div>
-        <div className="bg-background p-3">
+        <div className="bg-background-tertiary p-3">
           <p className="text-lg font-bold font-mono tabular-nums">{model.avgCostText}</p>
           <p className="text-xs text-foreground-muted mt-0.5">Avg Cost</p>
         </div>
-        <div className="bg-background p-3">
+        <div className="bg-background-tertiary p-3">
           <p className={`text-lg font-bold font-mono tabular-nums ${model.weightKnown ? '' : 'text-foreground-muted'}`}>
             {model.weightText}
           </p>

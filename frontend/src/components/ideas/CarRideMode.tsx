@@ -75,7 +75,7 @@ export function CarRideMode({ onSave, onExit }: CarRideModeProps) {
               </p>
               <button
                 onClick={() => removeSegment(i)}
-                className="opacity-0 group-hover:opacity-100 p-1 text-foreground-muted hover:text-loss transition-all flex-shrink-0"
+                className="opacity-0 group-hover:opacity-100 p-1 text-foreground-muted hover:text-loss flex-shrink-0"
                 title="Remove segment"
               >
                 <TrashIcon className="w-3.5 h-3.5" />
@@ -123,7 +123,7 @@ export function CarRideMode({ onSave, onExit }: CarRideModeProps) {
         }}
       />
 
-      <p className="text-[10px] text-foreground-muted mt-1 px-1">
+      <p className="text-2xs text-foreground-muted mt-1 px-1">
         Ctrl+Enter to add segment
       </p>
 

@@ -112,7 +112,7 @@ export function TickerAutocomplete({
               {s}
               <button
                 onClick={() => onRemove(s)}
-                className="hover:text-primary/70 transition-colors"
+                className="hover:text-primary/70"
                 aria-label={`Remove ${s}`}
               >
                 <XMarkIcon className="h-3 w-3" />
@@ -158,14 +158,14 @@ export function TickerAutocomplete({
         <div
           ref={dropdownRef}
           id="ticker-autocomplete-listbox"
-          className="absolute z-50 mt-1 w-full bg-background-secondary border border-border rounded-md shadow-lg max-h-48 overflow-y-auto"
+          className="absolute z-50 mt-1 w-full bg-overlay border border-border rounded-md shadow-float max-h-48 overflow-y-auto"
           role="listbox"
         >
           {results.map((result, idx) => (
             <button
               key={result.symbol}
               id={`ticker-option-${idx}`}
-              className={`w-full flex items-center justify-between px-3 py-2 text-sm transition-colors ${
+              className={`w-full flex items-center justify-between px-3 py-2 text-sm ${
                 idx === selectedIndex
                   ? 'bg-primary/10 text-primary'
                   : 'text-foreground hover:bg-background-hover'

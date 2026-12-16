@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import { usePeople, useCredibilityCategories, useUnmatchedIdentities } from '@/hooks/useCredibility';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { TierBoard } from '@/components/credibility/TierBoard';
@@ -77,124 +76,116 @@ export default function CredibilityWorkspacePage() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-          <div className="max-w-6xl mx-auto space-y-6">
-            <div className="flex items-center justify-between gap-4 flex-wrap">
-              <div>
-                <h1 className="text-2xl font-bold text-foreground">Credibility</h1>
-                <p className="text-foreground-muted">
-                  Source tiering by category — rank the people behind your signal.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  disabled={categories.length === 0}
-                  className="bg-background-secondary border border-border rounded-md px-3 py-2 text-sm"
-                >
-                  {categories.length === 0 && <option value="">No categories</option>}
-                  {categories.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => setShowQueue((s) => !s)}
-                  className="btn-ghost text-sm"
-                >
-                  Review queue ({unmatched.length})
-                </button>
-                )}
-                {canWrite && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(null);
-                    setEditor({ kind: 'create' });
-                  }}
-                  className="btn-primary"
-                >
-                  Add person
-                </button>
-                )}
-              </div>
-            </div>
-
-            {peopleError && (
-              <p className="text-sm text-loss">{peopleError.message}</p>
-            )}
-
-            {showQueue && (
-              <ReviewQueue
-                people={people}
-                onLinked={() => {
-                  refreshPeople();
-                  setReloadKey((k) => k + 1);
-                }}
-              />
-            )}
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              {/* Tier board */}
-              <div className="lg:col-span-2 space-y-2">
-                {isLoading || detailsLoading ? (
-                  <div className="space-y-2">
-                    <Skeleton.Card />
-                    <Skeleton.Card />
-                  </div>
-                ) : people.length === 0 ? (
-                  <div className="card p-8 text-center">
-                    <p className="text-sm font-medium text-foreground-muted">No people yet.</p>
-                    <p className="text-xs text-foreground-subtle mt-1">
-                      Add someone to start tiering.
-                    </p>
-                  </div>
-                ) : (
-                  <TierBoard
-                    details={details}
-                    category={category}
-                    attentionIds={attentionIds}
-                    selectedId={selectedId}
-                    onSelect={(id) => {
-                      setEditor({ kind: 'closed' });
-                      setSelectedId(id);
-                    }}
-                  />
-                )}
-              </div>
-
-              {/* Detail / editor panel */}
-              <div className="card overflow-hidden">
-                {editor.kind === 'closed' ? (
-                  <PersonDetailView
-                    personId={selectedId}
-                    onEdit={
-                      canWrite && selectedId != null
-                        ? () => setEditor({ kind: 'edit', id: selectedId })
-                        : undefined
-                    }
-                    onClose={() => setSelectedId(null)}
-                  />
-                ) : (
-                  <PersonProfileEditor
-                    personId={editor.kind === 'edit' ? editor.id : null}
-                    onSaved={handleSaved}
-                    onCancel={() => setEditor({ kind: 'closed' })}
-                  />
-                )}
-              </div>
-            </div>
-          </div>
-        </main>
+    <Page className="space-y-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground">Credibility</h1>
+          <p className="text-foreground-muted">
+            Source tiering by category — rank the people behind your signal.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            disabled={categories.length === 0}
+            className="bg-background-secondary border border-border rounded-md px-3 py-2 text-sm"
+          >
+            {categories.length === 0 && <option value="">No categories</option>}
+            {categories.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+          {canWrite && (
+          <button
+            type="button"
+            onClick={() => setShowQueue((s) => !s)}
+            className="btn-ghost text-sm"
+          >
+            Review queue ({unmatched.length})
+          </button>
+          )}
+          {canWrite && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedId(null);
+              setEditor({ kind: 'create' });
+            }}
+            className="btn-primary"
+          >
+            Add person
+          </button>
+          )}
+        </div>
       </div>
-    </div>
+
+      {peopleError && (
+        <p className="text-sm text-loss">{peopleError.message}</p>
+      )}
+
+      {showQueue && (
+        <ReviewQueue
+          people={people}
+          onLinked={() => {
+            refreshPeople();
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        {/* Tier board */}
+        <div className="lg:col-span-2 space-y-2">
+          {isLoading || detailsLoading ? (
+            <div className="space-y-2">
+              <Skeleton.Card />
+              <Skeleton.Card />
+            </div>
+          ) : people.length === 0 ? (
+            <div className="card p-8 text-center">
+              <p className="text-sm font-medium text-foreground-muted">No people yet.</p>
+              <p className="text-xs text-foreground-subtle mt-1">
+                Add someone to start tiering.
+              </p>
+            </div>
+          ) : (
+            <TierBoard
+              details={details}
+              category={category}
+              attentionIds={attentionIds}
+              selectedId={selectedId}
+              onSelect={(id) => {
+                setEditor({ kind: 'closed' });
+                setSelectedId(id);
+              }}
+            />
+          )}
+        </div>
+
+        {/* Detail / editor panel */}
+        <div className="card overflow-hidden">
+          {editor.kind === 'closed' ? (
+            <PersonDetailView
+              personId={selectedId}
+              onEdit={
+                canWrite && selectedId != null
+                  ? () => setEditor({ kind: 'edit', id: selectedId })
+                  : undefined
+              }
+              onClose={() => setSelectedId(null)}
+            />
+          ) : (
+            <PersonProfileEditor
+              personId={editor.kind === 'edit' ? editor.id : null}
+              onSaved={handleSaved}
+              onCancel={() => setEditor({ kind: 'closed' })}
+            />
+          )}
+        </div>
+      </div>
+    </Page>
   );
 }

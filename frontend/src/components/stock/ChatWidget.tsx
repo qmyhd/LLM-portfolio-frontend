@@ -117,7 +117,7 @@ export function ChatWidget({ ticker }: ChatWidgetProps) {
               className={clsx(
                 'max-w-[85%] rounded-lg px-4 py-2',
                 message.role === 'user'
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-bright'
                   : 'bg-background-elevated border border-border'
               )}
             >
@@ -132,7 +132,7 @@ export function ChatWidget({ ticker }: ChatWidgetProps) {
               </p>
               <p className={clsx(
                 'text-2xs mt-1',
-                message.role === 'user' ? 'text-white/70' : 'text-foreground-subtle'
+                message.role === 'user' ? 'text-on-bright/80' : 'text-foreground-subtle'
               )}>
                 {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </p>
@@ -167,7 +167,7 @@ export function ChatWidget({ ticker }: ChatWidgetProps) {
               <button
                 key={action}
                 onClick={() => handleQuickAction(action)}
-                className="px-3 py-1.5 text-xs bg-background-hover hover:bg-border rounded-full text-foreground-muted hover:text-foreground transition-colors"
+                className="px-3 py-1.5 text-xs bg-background-hover hover:bg-border rounded-full text-foreground-muted hover:text-foreground"
               >
                 {action}
               </button>

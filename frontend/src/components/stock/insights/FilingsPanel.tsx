@@ -40,7 +40,7 @@ export function FilingsPanel({ ticker }: FilingsPanelProps) {
           <button
             key={value}
             onClick={() => setFormType(value)}
-            className={`px-2.5 py-1 text-2xs font-medium rounded-md whitespace-nowrap transition-colors ${
+            className={`px-2.5 py-1 text-2xs font-medium rounded-md whitespace-nowrap ${
               formType === value
                 ? 'bg-background-hover text-foreground'
                 : 'text-foreground-muted hover:text-foreground hover:bg-background-tertiary'
@@ -68,7 +68,7 @@ export function FilingsPanel({ ticker }: FilingsPanelProps) {
         {data?.filings?.map((filing, i) => (
           <div
             key={i}
-            className="flex items-start gap-3 p-3 rounded-lg border border-border/50 hover:border-border transition-colors"
+            className="flex items-start gap-3 p-3 rounded-lg border border-border/50 hover:border-border"
           >
             <DocumentTextIcon className="h-4 w-4 text-foreground-muted flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
@@ -91,7 +91,7 @@ export function FilingsPanel({ ticker }: FilingsPanelProps) {
                 href={safeExternalUrl(filing.reportUrl) ?? undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-1 rounded hover:bg-background-tertiary transition-colors flex-shrink-0"
+                className="p-1 rounded hover:bg-background-tertiary flex-shrink-0"
               >
                 <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-foreground-muted hover:text-primary" />
               </a>

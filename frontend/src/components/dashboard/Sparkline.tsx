@@ -27,7 +27,7 @@ export function Sparkline({ data, width = 64, height = 24, className }: Sparklin
           y1={height / 2}
           x2={width}
           y2={height / 2}
-          stroke="var(--color-foreground-muted)"
+          className="stroke-foreground-subtle"
           strokeWidth="1"
           strokeDasharray="3 3"
           opacity="0.4"
@@ -50,21 +50,23 @@ export function Sparkline({ data, width = 64, height = 24, className }: Sparklin
 
   const last = data[data.length - 1];
   const first = data[0];
-  const strokeColor =
-    last > first ? 'var(--color-profit)' : last < first ? 'var(--color-loss)' : 'var(--color-foreground-muted)';
+  const tone = last > first ? 'stroke-up' : last < first ? 'stroke-down' : 'stroke-foreground-subtle';
 
   return (
     <svg
       width={width}
       height={height}
       viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      aria-hidden="true"
       className={clsx('flex-shrink-0', className)}
     >
       <polyline
         points={points}
         fill="none"
-        stroke={strokeColor}
-        strokeWidth="1.5"
+        className={tone}
+        strokeWidth="1.6"
+        vectorEffect="non-scaling-stroke"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

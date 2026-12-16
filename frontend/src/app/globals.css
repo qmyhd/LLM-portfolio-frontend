@@ -1,391 +1,487 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Tokens. Every colour in the app comes from here, through Tailwind
+ * (tailwind.config.ts) or, for canvas charts, through `token()` in
+ * src/lib/theme.ts. Values are "r g b" so Tailwind can add an alpha.
+ * The rules behind them are in DESIGN.md.
+ */
 @layer base {
   :root {
-    --chart-green: #3ba55d;
-    --chart-red: #ed4245;
-    --chart-grid: #2a2d31;
+    color-scheme: dark;
+
+    /* text */
+    --c-ink: 245 247 255;
+    --c-muted: 194 205 242;
+    --c-subtle: 175 189 234;
+    --c-on-bright: 7 32 74; /* text on a bright chip or the selected control */
+
+    /* meaning */
+    --c-up: 93 242 176;
+    --c-down: 255 157 176;
+    --c-amber: 255 207 102;
+    --c-cyan: 111 231 255;
+    --c-note: 231 176 255;
+    --c-level: 157 180 255; /* price levels that are neither target nor stop */
+
+    /* surfaces */
+    --c-panel: 6 11 38;
+    --c-header: 5 10 35;
+    --c-base: 18 62 130; /* solid stand-in for the page, behind everything */
+    --c-overlay: 12 33 84; /* solid: menus, sheets, anything that floats */
+
+    /* motion: one curve, four times */
+    --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    --t-press: 120ms;
+    --t-state: 200ms;
+    --t-sheet: 350ms;
+    --t-draw: 500ms;
+
+    /* layout */
+    --header-h: 56px;
+    --tabbar-h: 0px;
+  }
+
+  @media (max-width: 767px) {
+    :root {
+      --header-h: 52px;
+      --tabbar-h: calc(56px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* Each section of the site has its own sky (see lib/sections.ts). */
+  [data-sky='dusk'] {
+    --c-base: 58 66 158;
+    --c-overlay: 30 34 98;
+  }
+  [data-sky='night'] {
+    --c-base: 46 40 108;
+    --c-overlay: 29 26 84;
+  }
+
+  /*
+   * Text straight on the page has only the gradient behind it, so some tokens
+   * are lightened there to keep 4.5:1 on the lightest stop. Inside any surface
+   * they return to their exact values.
+   */
+  [data-sky='sky'] {
+    --c-subtle: 194 205 242;
+    --c-down: 255 188 201;
+    --c-note: 239 198 255;
+  }
+  [data-sky='dusk'] {
+    --c-muted: 230 235 255;
+    --c-subtle: 224 230 255;
+    --c-up: 164 250 211;
+    --c-down: 255 222 228;
+    --c-amber: 255 228 168;
+    --c-cyan: 182 242 255;
+    --c-note: 248 225 255;
+  }
+  .surface,
+  .card,
+  .snap-card,
+  dialog,
+  [data-sky] .bg-background-secondary,
+  [data-sky] .bg-background-elevated,
+  [data-sky] .bg-story-panel {
+    --c-muted: 194 205 242;
+    --c-subtle: 175 189 234;
+    --c-up: 93 242 176;
+    --c-down: 255 157 176;
+    --c-amber: 255 207 102;
+    --c-cyan: 111 231 255;
+    --c-note: 231 176 255;
   }
 
   html {
-    @apply bg-background text-foreground antialiased;
-    overflow-x: hidden;
+    @apply bg-background font-sans text-foreground antialiased;
+    overflow-x: clip;
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply min-h-screen;
+    min-height: 100vh;
+    min-height: 100dvh;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
-  /* Custom scrollbar for dark theme */
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+  code,
+  kbd,
+  pre {
+    @apply font-mono;
   }
 
-  ::-webkit-scrollbar-track {
-    @apply bg-background-secondary;
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 
-  ::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-border-hover;
-  }
-
-  /* Firefox scrollbar — matches theme: hover (#2a2d31) on secondary (#1a1a1a) */
   * {
     scrollbar-width: thin;
-    scrollbar-color: #2a2d31 #1a1a1a;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
   }
 
-  /* Respect reduced-motion preferences */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  ::selection {
+    background: rgb(var(--c-cyan) / 0.35);
+  }
+
+  /* Keyboard focus: the same ring everywhere. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-cyan));
+    outline-offset: 2px;
+  }
+
+  /* Every control answers a press. `scale` is its own property, so it never
+     fights a transform utility on the same element. */
+  button,
+  summary,
+  [role='button'],
+  .press {
+    touch-action: manipulation;
+    transition: scale var(--t-press) var(--ease);
+  }
+  button:active:not(:disabled),
+  summary:active,
+  [role='button']:active,
+  .press:active {
+    scale: 0.98;
   }
 }
 
 @layer components {
-  /* Card styles */
+  /* ── Surfaces ─────────────────────────────────────────────────────── */
   .card {
-    @apply bg-background-secondary border border-border rounded-lg shadow-card;
+    @apply rounded-card border border-edge bg-background-secondary;
   }
-
   .card-hover {
-    @apply card transition-all duration-200 hover:border-border-hover hover:shadow-lg;
+    @apply card press hover:border-border-hover;
+  }
+  /* A wash of meaning over the panel: summary cards, quoted notes. */
+  .tint-up { --tint: rgb(var(--c-up) / 0.24); }
+  .tint-down { --tint: rgb(var(--c-down) / 0.2); }
+  .tint-cyan { --tint: rgb(var(--c-cyan) / 0.22); }
+  .tint-amber { --tint: rgb(var(--c-amber) / 0.2); }
+  .tint-note { --tint: rgb(var(--c-note) / 0.22); }
+  .tint-up, .tint-down, .tint-cyan, .tint-amber, .tint-note {
+    background-image: linear-gradient(150deg, var(--tint), transparent 70%);
   }
 
   .card-spotlight {
-    @apply relative overflow-hidden;
-    --spotlight-x: 50%;
-    --spotlight-y: 50%;
+    @apply relative;
   }
 
-  .card-spotlight::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(
-      200px circle at var(--spotlight-x) var(--spotlight-y),
-      rgba(255, 255, 255, 0.06),
-      transparent 65%
-    );
-    opacity: 0.7;
-    pointer-events: none;
-    transition: opacity 200ms ease;
+  /* ── Type ─────────────────────────────────────────────────────────── */
+  .headline {
+    @apply font-serif text-[25px] leading-[1.25] tracking-[-0.01em] text-foreground md:text-[31px];
+    text-wrap: balance;
+  }
+  .section-heading {
+    @apply text-[15px] font-semibold text-status-warning;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .card-spotlight::before {
-      opacity: 0;
-    }
-  }
-
-  /* Metric display */
   .metric-value {
-    @apply text-base sm:text-xl lg:text-2xl font-bold font-mono tracking-tight;
+    @apply font-mono text-base font-medium tracking-tight sm:text-xl lg:text-2xl;
   }
-
   .metric-label {
-    @apply text-xs text-foreground-muted uppercase tracking-wide;
+    @apply text-xs text-foreground-muted;
   }
-
   .metric-change-positive {
-    @apply text-profit font-medium;
+    @apply font-medium text-profit;
   }
-
   .metric-change-negative {
-    @apply text-loss font-medium;
+    @apply font-medium text-loss;
   }
 
-  /* Badge styles */
+  /* ── Badges (older markup; new code uses <Tag> and <Chip>) ────────── */
   .badge {
-    @apply inline-flex items-center px-2 py-0.5 rounded text-xs font-medium;
+    @apply inline-flex items-center rounded-chip px-2 py-0.5 text-xs font-medium;
   }
-
   .badge-bullish {
-    @apply badge bg-sentiment-bullish/20 text-sentiment-bullish;
+    @apply badge bg-sentiment-bullish text-on-bright;
   }
-
   .badge-bearish {
-    @apply badge bg-sentiment-bearish/20 text-sentiment-bearish;
+    @apply badge bg-sentiment-bearish text-on-bright;
   }
-
   .badge-neutral {
-    @apply badge bg-sentiment-neutral/20 text-sentiment-neutral;
+    @apply badge bg-sentiment-neutral text-on-bright;
   }
 
-  /* Button styles */
+  /* ── Buttons ──────────────────────────────────────────────────────── */
   .btn {
-    @apply inline-flex items-center justify-center px-4 py-2 rounded-md font-medium transition-colors;
-    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background;
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-control px-4 py-2 text-sm font-medium disabled:opacity-50;
   }
-
   .btn-primary {
-    @apply btn bg-primary text-white hover:bg-primary-hover;
+    @apply btn bg-primary text-on-bright hover:bg-primary-hover;
   }
-
   .btn-secondary {
-    @apply btn bg-background-elevated text-foreground hover:bg-background-hover border border-border;
+    @apply btn border border-border bg-background-tertiary text-foreground hover:bg-background-hover;
   }
-
   .btn-ghost {
-    @apply btn text-foreground-muted hover:text-foreground hover:bg-background-hover;
+    @apply btn text-foreground-muted hover:bg-background-hover hover:text-foreground;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-foreground-muted hover:bg-background-hover hover:text-foreground disabled:opacity-50;
   }
 
-  /* Input styles */
+  /* ── Inputs ───────────────────────────────────────────────────────── */
   .input {
-    @apply w-full px-3 py-2 bg-background-secondary border border-border rounded-md;
-    @apply text-foreground placeholder-foreground-subtle;
-    @apply focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
-    @apply transition-colors;
+    @apply w-full rounded-control border border-border bg-background-secondary px-3 py-2 text-foreground placeholder-foreground-subtle;
   }
 
-  /* Table styles */
+  /* ── Tables ───────────────────────────────────────────────────────── */
   .table-row {
-    @apply border-b border-border hover:bg-background-hover transition-colors;
+    @apply border-b border-border hover:bg-background-hover;
   }
-
   .table-cell {
     @apply px-4 py-3 text-sm;
   }
-
   .table-header {
-    @apply px-4 py-3 text-xs font-medium text-foreground-muted uppercase tracking-wider;
+    @apply px-4 py-3 text-xs font-medium text-foreground-muted;
   }
 
-  /* Skeleton loading */
+  /* ── Skeleton: nothing for 150 ms, then a quiet block ─────────────── */
   .skeleton {
-    @apply animate-pulse bg-background-hover rounded;
+    @apply rounded bg-background-hover;
+    animation:
+      appear var(--t-state) 150ms var(--ease) backwards,
+      breathe 2s calc(150ms + var(--t-state)) ease-in-out infinite;
   }
 }
 
 @layer utilities {
-  /* ── Scroll-snap card rail ── */
+  /* ── Rails ── */
   .scroll-snap-x {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
     gap: 1rem;
-    padding-bottom: 0.5rem; /* space for scrollbar */
-    scrollbar-width: thin;
+    padding-bottom: 0.5rem;
   }
-
-  .scroll-snap-x::-webkit-scrollbar {
-    height: 4px;
-  }
-  .scroll-snap-x::-webkit-scrollbar-track {
-    @apply bg-transparent;
-  }
-  .scroll-snap-x::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full;
-  }
-
   .scroll-snap-x > * {
     scroll-snap-align: start;
     flex-shrink: 0;
   }
 
-  /* Hide scrollbar utility — used by BucketSwitcher and other strips where
-     we want horizontal scrolling without a visible scrollbar. */
   .no-scrollbar {
-    -ms-overflow-style: none;  /* IE/Edge */
-    scrollbar-width: none;     /* Firefox */
+    scrollbar-width: none;
   }
   .no-scrollbar::-webkit-scrollbar {
-    display: none;             /* Chrome/Safari/Webkit */
+    display: none;
   }
 
-  /* Pre-defined snap card widths */
   .snap-card {
-    @apply bg-background-secondary border border-border rounded-xl shadow-card;
+    @apply rounded-card border border-edge bg-background-secondary p-4;
     min-width: 280px;
     max-width: 340px;
-    padding: 1rem;
     scroll-snap-align: start;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
 
-  .snap-card:hover {
-    @apply border-border-hover;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  .text-pnl { @apply text-foreground; }
+  .text-pnl-positive { @apply text-profit; }
+  .text-pnl-negative { @apply text-loss; }
+
+  /* A row that bleeds to its card's edge on hover without moving its text */
+  .row-hover {
+    @apply hover:bg-background-tertiary;
   }
 
-  /* P/L color utilities */
-  .text-pnl {
-    @apply text-foreground;
-  }
-
-  .text-pnl-positive {
-    @apply text-profit;
-  }
-
-  .text-pnl-negative {
-    @apply text-loss;
-  }
-
-  /* Gradient text */
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-profit;
-  }
-
-  /* Glass effect */
-  .glass {
-    @apply bg-background-secondary/80 backdrop-blur-md;
-  }
-
-  /* Slide-in-right animation for drawer */
-  .animate-slide-in-right {
-    animation: slideInRight 0.3s ease-out;
-  }
-
-  /* Ticker tape scrolling */
-  .ticker-bar-track {
-    animation: ticker-scroll 30s linear infinite;
-    will-change: transform;
-  }
-
-  .ticker-bar-track.paused {
-    animation-play-state: paused;
+  /* Skips layout and paint for long lists until they are near the screen */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
   }
 }
 
-@keyframes slideInRight {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
-}
+/* ── Page backgrounds: one fixed layer, one gradient per section ───────── */
 
-@keyframes ticker-scroll {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+.page-sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh; /* does not resize with the phone's address bar */
+  z-index: -1;
+  pointer-events: none;
 }
-
-/* ── QQQ branded loader ──────────────────────────────────────────── */
-
-.qqq-loader {
-  display: inline-flex;
-}
-
-.qqq-loader-letter {
-  display: inline-block;
-  background: linear-gradient(135deg, #5865f2 0%, #9333ea 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: qqqFadeIn 0.6s ease-out both, qqqPulse 1.8s ease-in-out 0.6s infinite;
-}
-
-@keyframes qqqFadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes qqqPulse {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.65; }
-}
-
-/* Splash progress bar */
-.splash-progress-bar {
-  animation: splashProgress 1.4s ease-out forwards;
-}
-@keyframes splashProgress {
-  0%   { width: 0%; }
-  30%  { width: 40%; }
-  60%  { width: 70%; }
-  80%  { width: 85%; }
-  100% { width: 100%; }
-}
-
-/* Login page staged reveal */
-@keyframes fadeSlideUp {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ── Motion utilities ─────────────────────────────────────────────── */
-
-/* Subtle loading shimmer overlay */
-.shimmer {
-  position: relative;
-  overflow: hidden;
-}
-.shimmer::after {
-  content: '';
+.page-sky > i {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255,255,255,0.04) 50%,
-    transparent 100%
-  );
-  animation: shimmer-slide 1.5s ease-in-out infinite;
-}
-@keyframes shimmer-slide {
-  0%   { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
-}
-
-/* Value transition for pill color changes */
-.pill-transition {
-  transition: color 180ms ease-out, background-color 180ms ease-out;
-}
-
-/* Drawer / bottom-sheet slide-in */
-.drawer-enter {
-  animation: drawerSlideIn 200ms ease-out;
-}
-@keyframes drawerSlideIn {
-  from { transform: translateX(100%); opacity: 0; }
-  to   { transform: translateX(0);    opacity: 1; }
-}
-
-/* Fade-in for data mount */
-.fade-in-data {
-  animation: fadeInData 180ms ease-out;
-}
-@keyframes fadeInData {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* Staggered list entry animation */
-.stagger-fade-in > * {
   opacity: 0;
-  animation: fadeInData 180ms ease-out forwards;
+  transition: opacity var(--t-state) var(--ease);
 }
-.stagger-fade-in > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-fade-in > *:nth-child(2) { animation-delay: 30ms; }
-.stagger-fade-in > *:nth-child(3) { animation-delay: 60ms; }
-.stagger-fade-in > *:nth-child(4) { animation-delay: 90ms; }
-.stagger-fade-in > *:nth-child(5) { animation-delay: 120ms; }
-.stagger-fade-in > *:nth-child(6) { animation-delay: 150ms; }
-.stagger-fade-in > *:nth-child(7) { animation-delay: 180ms; }
-.stagger-fade-in > *:nth-child(8) { animation-delay: 210ms; }
-.stagger-fade-in > *:nth-child(9) { animation-delay: 240ms; }
-.stagger-fade-in > *:nth-child(10) { animation-delay: 270ms; }
-.stagger-fade-in > *:nth-child(n+11) { animation-delay: 300ms; }
+.page-sky > i[data-on='true'] { opacity: 1; }
+.page-sky > .sky { background: linear-gradient(180deg, #21569e, #174a8d 33%, #123e82 67%, #0d306f); }
+.page-sky > .dusk { background: linear-gradient(180deg, #4a5fc4, #4150ab 33%, #343a8e 67%, #272b74); }
+.page-sky > .night { background: linear-gradient(180deg, #443784, #322b71 33%, #252266 67%, #1c1b5a); }
 
-/* Trade story view: focus rings in the levels colour; chart markers ring by stroke */
-.story-root :focus-visible {
-  outline: 2px solid #A7B1FF;
-  outline-offset: 2px;
-  border-radius: 6px;
+/* ── Motion ────────────────────────────────────────────────────────────── */
+
+@keyframes appear { from { opacity: 0; } }
+@keyframes breathe { 50% { opacity: 0.55; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* RollingNumber: the old digit leaves, the new one arrives */
+@keyframes roll-in { from { transform: translateY(var(--roll, 100%)); opacity: 0; } }
+@keyframes roll-out { to { transform: translateY(calc(var(--roll, 100%) * -1)); opacity: 0; } }
+.roll-cell { position: relative; display: inline-block; overflow: hidden; vertical-align: bottom; }
+.roll-in { display: inline-block; animation: roll-in var(--t-sheet) var(--ease) backwards; }
+.roll-out { position: absolute; inset: 0; animation: roll-out var(--t-sheet) var(--ease) forwards; }
+
+/* A chart line draws once, left to right, by uncovering it */
+@keyframes draw-cover { to { transform: translateX(100%); } }
+
+/* A menu or search panel */
+.pop-in { animation: pop-in var(--t-state) var(--ease); }
+@keyframes pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+
+/* Older names, kept for pages that still use them */
+.fade-in-data,
+.drawer-enter { animation: appear var(--t-state) var(--ease); }
+.pill-transition { transition: none; }
+
+/* ── Sheet (components/ui/Sheet.tsx) ───────────────────────────────────── */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
 }
+.sheet::backdrop { background: transparent; }
+.sheet-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(2 4 18 / 0.6);
+  opacity: 0;
+  transition: opacity var(--t-sheet) var(--ease);
+}
+.sheet-panel {
+  --off: translateX(100%);
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, var(--sheet-w, 480px));
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--c-overlay));
+  border-left: 1px solid rgb(255 255 255 / 0.12);
+  transform: var(--off);
+  transition: transform var(--t-sheet) var(--ease);
+  will-change: transform;
+  outline: none;
+}
+.sheet[data-state='open'] .sheet-scrim { opacity: 1; }
+.sheet[data-state='open'] .sheet-panel { transform: none; }
+.sheet-grip { display: none; }
+@media (max-width: 767px) {
+  .sheet-panel {
+    --off: translateY(100%);
+    inset: auto 0 0 0;
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    border-left: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .sheet-grip { display: block; }
+}
+
+/* ── Search (components/layout/SearchPanel.tsx) ────────────────────────── */
+
+.search-dialog {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top, 0px)) 8px 8px;
+  border: 0;
+  background: rgb(2 4 18 / 0);
+  color: inherit;
+}
+.search-dialog::backdrop {
+  background: rgb(2 4 18 / 0.6);
+  opacity: 0;
+  transition: opacity var(--t-state) var(--ease);
+}
+.search-dialog[data-state='open']::backdrop { opacity: 1; }
+.search-panel {
+  display: flex;
+  flex-direction: column;
+  max-width: 560px;
+  max-height: min(560px, 100%);
+  margin: 0 auto;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 16px;
+  background: rgb(var(--c-overlay));
+  box-shadow: 0 16px 48px -8px rgb(2 4 18 / 0.6);
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+  transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
+}
+.search-dialog[data-state='open'] .search-panel { opacity: 1; transform: none; }
+@media (min-width: 768px) {
+  .search-dialog { padding-top: 12vh; }
+}
+
+/* ── Page changes ──────────────────────────────────────────────────────── */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ── Sign-in wordmark loader ───────────────────────────────────────────── */
+
+.qqq-loader { display: inline-flex; }
+.qqq-loader-letter {
+  color: rgb(var(--c-cyan));
+  animation: breathe 1.8s ease-in-out infinite;
+}
+
+/* ── Trade story ───────────────────────────────────────────────────────── */
+
+.story-root :focus-visible { border-radius: 6px; }
 .story-root .story-marker:focus-visible {
   outline: none;
-  stroke: #A7B1FF;
+  stroke: rgb(var(--c-cyan));
   stroke-width: 3;
+}
+
+/* ── Reduced motion: things fade, nothing travels ──────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *:not([data-fade]),
+  *:not([data-fade])::before,
+  *:not([data-fade])::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:active:not(:disabled),
+  .press:active { scale: none; }
+  .sheet-panel {
+    --off: none;
+    opacity: 0;
+    transition: opacity var(--t-state) linear;
+  }
+  .sheet[data-state='open'] .sheet-panel { opacity: 1; }
+  .search-panel { transform: none; }
 }

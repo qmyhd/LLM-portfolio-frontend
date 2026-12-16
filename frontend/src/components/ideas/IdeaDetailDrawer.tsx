@@ -148,13 +148,13 @@ export function IdeaDetailDrawer({
       <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
 
       {/* Drawer panel */}
-      <div className="fixed inset-y-0 right-0 w-full sm:w-[480px] bg-background-secondary z-50 flex flex-col border-l border-border drawer-enter">
+      <div className="fixed inset-y-0 right-0 w-full sm:w-[480px] bg-overlay z-50 flex flex-col border-l border-border drawer-enter">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="text-lg font-semibold">{canWrite ? 'Edit Idea' : 'Idea'}</h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-background-hover text-foreground-muted hover:text-foreground transition-colors"
+            className="p-1.5 rounded-lg hover:bg-background-hover text-foreground-muted hover:text-foreground"
             aria-label="Close drawer"
           >
             <XMarkIcon className="h-5 w-5" />
@@ -165,7 +165,7 @@ export function IdeaDetailDrawer({
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {/* Content */}
           <div>
-            <label className="text-xs text-foreground-muted uppercase tracking-wider mb-1.5 block">
+            <label className="text-xs text-foreground-muted mb-1.5 block">
               Content
             </label>
             <textarea
@@ -178,7 +178,7 @@ export function IdeaDetailDrawer({
 
           {/* Symbols */}
           <div>
-            <label className="text-xs text-foreground-muted uppercase tracking-wider mb-1.5 block">
+            <label className="text-xs text-foreground-muted mb-1.5 block">
               Symbols
             </label>
             {canWrite ? (
@@ -198,7 +198,7 @@ export function IdeaDetailDrawer({
 
           {/* Tags */}
           <div>
-            <label className="text-xs text-foreground-muted uppercase tracking-wider mb-1.5 block">
+            <label className="text-xs text-foreground-muted mb-1.5 block">
               Tags
             </label>
             {canWrite ? (
@@ -218,7 +218,7 @@ export function IdeaDetailDrawer({
 
           {/* Status */}
           <div className={canWrite ? '' : 'hidden'}>
-            <label className="text-xs text-foreground-muted uppercase tracking-wider mb-1.5 block">
+            <label className="text-xs text-foreground-muted mb-1.5 block">
               Status
             </label>
             <Select
@@ -252,7 +252,7 @@ export function IdeaDetailDrawer({
 
               {showContext && contextData && (
                 <div className="mt-3 space-y-2">
-                  <p className="text-xs text-foreground-muted uppercase tracking-wider">
+                  <p className="text-xs text-foreground-muted">
                     Discord Conversation
                   </p>
                   <div className="space-y-1.5 max-h-[300px] overflow-y-auto">
@@ -271,7 +271,7 @@ export function IdeaDetailDrawer({
                             {new Date(msg.sentAt).toLocaleString()}
                           </span>
                           {msg.isParent && (
-                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/30 text-accent">
+                            <span className="text-2xs px-1.5 py-0.5 rounded bg-accent/30 text-accent">
                               Source
                             </span>
                           )}

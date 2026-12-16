@@ -1,5 +1,4 @@
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import { StockHubContent } from '@/components/stock/StockHubContent';
 import { redirect } from 'next/navigation';
 import { normalizeTicker } from '@/lib/ticker';
@@ -24,19 +23,9 @@ export default async function StockPage({ params, searchParams }: StockPageProps
   }
 
   return (
-    <div className="flex h-screen">
-      {/* Sidebar navigation */}
-      <Sidebar />
-      
-      {/* Main content area */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top bar with search */}
-        <TopBar currentTicker={normalizedTicker} />
-        
-        {/* Stock hub content - three column layout */}
-        <StockHubContent ticker={normalizedTicker} />
-      </div>
-    </div>
+    <Page width="full">
+      <StockHubContent ticker={normalizedTicker} />
+    </Page>
   );
 }
 

@@ -96,7 +96,7 @@ export function DailyMoversTable() {
         <p className="text-foreground-muted text-xs mb-3">{error.message}</p>
         <button
           onClick={refresh}
-          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           <ArrowPathIcon className="w-3 h-3" />
           Retry
@@ -139,9 +139,9 @@ export function DailyMoversTable() {
                   setVisibleCount(PAGE_SIZE);
                 }}
                 className={clsx(
-                  'px-2.5 py-1 text-xs font-medium rounded-md transition-colors',
+                  'px-2.5 py-1 text-xs font-medium rounded-md',
                   sortMode === opt.value
-                    ? 'bg-primary text-white'
+                    ? 'bg-primary text-on-bright'
                     : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',
                 )}
               >
@@ -159,20 +159,20 @@ export function DailyMoversTable() {
             <tr className="border-b border-border">
               <th
                 scope="col"
-                className="px-3 py-2.5 text-left text-[11px] font-medium uppercase tracking-wider text-foreground-muted"
+                className="px-3 py-2.5 text-left text-[11px] font-medium text-foreground-muted"
               >
                 Symbol
               </th>
               <th
                 scope="col"
-                className="px-3 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-foreground-muted"
+                className="px-3 py-2.5 text-right text-[11px] font-medium text-foreground-muted"
               >
                 Price
               </th>
               <th
                 scope="col"
                 className={clsx(
-                  'px-3 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider',
+                  'px-3 py-2.5 text-right text-[11px] font-medium',
                   sortMode === '1D'
                     ? 'text-primary bg-primary/5'
                     : 'text-foreground-muted',
@@ -183,7 +183,7 @@ export function DailyMoversTable() {
               <th
                 scope="col"
                 className={clsx(
-                  'hidden sm:table-cell px-3 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider',
+                  'hidden sm:table-cell px-3 py-2.5 text-right text-[11px] font-medium',
                   sortMode === '1W'
                     ? 'text-primary bg-primary/5'
                     : 'text-foreground-muted',
@@ -193,7 +193,7 @@ export function DailyMoversTable() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border stagger-fade-in">
+          <tbody className="divide-y divide-border">
             {visiblePositions.map(position => {
               const companyName =
                 position.companyName || COMPANY_NAMES[position.symbol] || '';
@@ -203,13 +203,13 @@ export function DailyMoversTable() {
               return (
                 <tr
                   key={position.symbol}
-                  className="hover:bg-background-hover transition-colors"
+                  className="hover:bg-background-hover"
                 >
                   {/* Symbol + company name */}
                   <td className="px-3 py-2.5">
                     <Link
                       href={stockHref(position.symbol, bucket)}
-                      className="hover:text-primary transition-colors"
+                      className="hover:text-primary"
                     >
                       <span className="font-mono font-semibold text-sm">
                         {position.symbol}
@@ -267,7 +267,7 @@ export function DailyMoversTable() {
         {hasMore && (
           <button
             onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-            className="text-xs font-medium text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+            className="text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
           >
             Show more
           </button>

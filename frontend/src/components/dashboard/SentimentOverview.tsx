@@ -146,7 +146,7 @@ function Body({ d }: { d: SentimentData }) {
       {/* What moved it */}
       {d.movers.length > 0 && (
         <div className="border-t border-border pt-3">
-          <div className="text-2xs uppercase tracking-wider text-foreground-subtle mb-1.5">
+          <div className="text-2xs text-foreground-subtle mb-1.5">
             Moved it most (14 days)
           </div>
           <ul className="space-y-1">

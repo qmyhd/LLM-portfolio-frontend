@@ -132,7 +132,7 @@ export function ReviewQueue() {
               type="button"
               onClick={() => setKind(t.key)}
               className={clsx(
-                'px-3 py-1.5 text-sm transition-colors',
+                'px-3 py-1.5 text-sm',
                 kind === t.key
                   ? 'bg-primary/10 text-primary'
                   : 'text-foreground-muted hover:text-foreground',
@@ -149,7 +149,7 @@ export function ReviewQueue() {
               type="button"
               onClick={() => setStatus(t.key)}
               className={clsx(
-                'px-3 py-1.5 text-sm transition-colors',
+                'px-3 py-1.5 text-sm',
                 status === t.key
                   ? 'bg-primary/10 text-primary'
                   : 'text-foreground-muted hover:text-foreground',

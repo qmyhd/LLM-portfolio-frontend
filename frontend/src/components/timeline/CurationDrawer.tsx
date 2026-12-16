@@ -17,7 +17,7 @@ const FIELD = 'w-full bg-background-secondary border border-border rounded-md px
 
 function SectionHeader({ children }: { children: ReactNode }) {
   return (
-    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-foreground-subtle">
+    <h3 className="text-[11px] font-semibold text-foreground-subtle">
       {children}
     </h3>
   );
@@ -145,7 +145,7 @@ export function CurationDrawer({ target, onClose, onSaved }: CurationDrawerProps
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-[480px] h-full bg-background border-l border-border overflow-y-auto p-5 space-y-5">
+      <div className="relative w-full max-w-[480px] h-full bg-overlay border-l border-border overflow-y-auto p-5 space-y-5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-foreground">
             {isParsed ? 'Curate parsed idea' : 'Curate idea'}

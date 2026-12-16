@@ -99,7 +99,7 @@ function BucketSwitcherInner({ showAll = true, compact = false }: BucketSwitcher
             aria-selected={isActive}
             onClick={() => setBucket(tab.value)}
             className={clsx(
-              'shrink-0 snap-start px-3 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
+              'shrink-0 snap-start px-3 py-1.5 text-sm font-medium rounded-md whitespace-nowrap',
               isActive
                 ? 'bg-primary/10 text-primary'
                 : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',

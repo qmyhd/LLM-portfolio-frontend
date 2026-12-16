@@ -73,7 +73,7 @@ function BucketBadgeInner({
       {dismissible && (
         <button
           onClick={clearBucket}
-          className="ml-0.5 -mr-1 p-0.5 rounded hover:bg-primary/20 transition-colors"
+          className="ml-0.5 -mr-1 p-0.5 rounded hover:bg-primary/20"
           aria-label="Clear bucket filter"
           title="Show all buckets"
         >

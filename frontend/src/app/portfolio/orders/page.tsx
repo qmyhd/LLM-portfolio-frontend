@@ -8,11 +8,8 @@ import {
   MagnifyingGlassIcon,
   ClipboardDocumentListIcon,
 } from '@heroicons/react/24/outline';
-import { Suspense } from 'react';
 import { Select } from '@/components/ui/Select';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
-import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
+import { Page } from '@/components/layout/Page';
 import { toUiOrder } from '@/lib/mappers';
 import { formatMoney, formatPrice } from '@/lib/format';
 import { useOrders } from '@/hooks/useOrders';
@@ -63,23 +60,14 @@ export default function OrdersPage() {
   };
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-6">
-    <div className="max-w-7xl mx-auto space-y-6">
-      <Suspense fallback={<div className="h-9 mb-4 border-b border-border" aria-hidden />}>
-        <BucketSwitcher />
-      </Suspense>
-
+    <Page className="space-y-6">
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Orders</h1>
           <p className="text-foreground-muted">Your trading history and pending orders</p>
         </div>
-        
+
         <div className="flex flex-col gap-3 sm:flex-row">
           {/* Search */}
           <div className="relative">
@@ -92,7 +80,7 @@ export default function OrdersPage() {
               className="input pl-9 w-full sm:w-48 min-h-[40px]"
             />
           </div>
-          
+
           {/* Filter */}
           <Select
             value={filter}
@@ -343,9 +331,6 @@ export default function OrdersPage() {
           </>
         )}
       </div>
-    </div>
-        </main>
-      </div>
-    </div>
+    </Page>
   );
 }

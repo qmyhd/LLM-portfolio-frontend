@@ -30,7 +30,7 @@ export function OpenBBInsightsPanel({ ticker }: OpenBBInsightsPanelProps) {
           <button
             key={key}
             onClick={() => setSubTab(key)}
-            className={`px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap transition-colors ${
+            className={`px-3 py-1.5 text-xs font-medium rounded-full whitespace-nowrap ${
               subTab === key
                 ? 'bg-primary/20 text-primary'
                 : 'text-foreground-muted hover:text-foreground hover:bg-background-tertiary'

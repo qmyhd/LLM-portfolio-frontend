@@ -95,7 +95,7 @@ export function ActivityFeed() {
         </p>
         <button
           onClick={() => mutate()}
-          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm text-primary hover:text-primary/80 transition-colors focus-visible:ring-2 focus-visible:ring-primary rounded"
+          className="inline-flex items-center gap-1.5 min-h-[40px] text-sm text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
         >
           <ArrowPathIcon className="w-4 h-4" />
           Retry
@@ -115,9 +115,9 @@ export function ActivityFeed() {
               key={f.value}
               onClick={() => setTypeFilter(f.value)}
               className={clsx(
-                'px-3 py-1 min-h-[40px] text-xs font-medium rounded-md transition-colors',
+                'px-3 py-1 min-h-[40px] text-xs font-medium rounded-md',
                 activeFilter === f.value
-                  ? 'bg-primary text-white'
+                  ? 'bg-primary text-on-bright'
                   : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',
               )}
             >
@@ -133,7 +133,7 @@ export function ActivityFeed() {
             placeholder={descriptionsHidden ? 'Search ticker or type...' : 'Search symbol...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 min-h-[40px] text-sm bg-background-secondary border border-border rounded-lg focus:outline-none focus:border-primary transition-colors"
+            className="w-full pl-9 pr-3 py-1.5 min-h-[40px] text-sm bg-background-secondary border border-border rounded-lg focus:outline-none focus:border-primary"
           />
         </div>
 

@@ -63,7 +63,7 @@ export function HomeSummary() {
       {/* Portfolio performance — percentage only, shown to everyone */}
       <Link
         href="/portfolio"
-        className="card p-3 hover:border-primary/30 transition-colors"
+        className="card p-3 hover:border-primary/30"
       >
         <div className="flex items-center gap-1.5 text-foreground-muted mb-1">
           {(allTimeReturn ?? 0) >= 0 ? (
@@ -71,7 +71,7 @@ export function HomeSummary() {
           ) : (
             <ArrowTrendingDownIcon className="w-3.5 h-3.5" />
           )}
-          <span className="text-[11px] uppercase tracking-wider">Portfolio · all-time</span>
+          <span className="text-[11px]">Portfolio · all-time</span>
         </div>
         <p className={clsx('text-xl font-bold font-mono tabular-nums', pnlTextColor(allTimeReturn ?? 0))}>
           {allTimeReturn != null ? formatPercent(allTimeReturn, 1, { showSign: true }) : '—'}
@@ -82,11 +82,11 @@ export function HomeSummary() {
       {/* Top mover today — percentage move, shown to everyone */}
       <Link
         href={topMover ? stockHref(topMover.symbol, null) : '/portfolio'}
-        className="card p-3 hover:border-primary/30 transition-colors"
+        className="card p-3 hover:border-primary/30"
       >
         <div className="flex items-center gap-1.5 text-foreground-muted mb-1">
           <FireIcon className="w-3.5 h-3.5" />
-          <span className="text-[11px] uppercase tracking-wider">Top mover</span>
+          <span className="text-[11px]">Top mover</span>
         </div>
         {topMover ? (
           <>
@@ -110,11 +110,11 @@ export function HomeSummary() {
       {!isGuestView && (
         <Link
           href="/timeline"
-          className="card p-3 hover:border-primary/30 transition-colors"
+          className="card p-3 hover:border-primary/30"
         >
           <div className="flex items-center gap-1.5 text-foreground-muted mb-1">
             <InboxStackIcon className="w-3.5 h-3.5" />
-            <span className="text-[11px] uppercase tracking-wider">Awaiting review</span>
+            <span className="text-[11px]">Awaiting review</span>
           </div>
           <p className="text-xl font-bold font-mono tabular-nums text-foreground">{awaiting}</p>
           <p className="text-[11px] text-foreground-subtle mt-0.5">Unreviewed parsed ideas</p>
@@ -124,9 +124,9 @@ export function HomeSummary() {
       {/* Ideas capture / research shortcut */}
       <Link
         href="/ideas"
-        className="card p-3 hover:border-primary/30 transition-colors flex flex-col justify-center"
+        className="card p-3 hover:border-primary/30 flex flex-col justify-center"
       >
-        <span className="text-[11px] uppercase tracking-wider text-foreground-muted">
+        <span className="text-[11px] text-foreground-muted">
           {canWrite ? 'Capture' : 'Ideas'}
         </span>
         <p className="text-sm font-semibold text-foreground mt-0.5">

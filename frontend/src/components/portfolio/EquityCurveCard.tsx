@@ -219,7 +219,7 @@ export function EquityCurveCard() {
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs uppercase tracking-wider text-foreground-muted">
+          <p className="text-xs text-foreground-muted">
             {mode === 'return' ? 'Return' : 'Account value'} · {bucketLabel}
           </p>
           {mode === 'return' ? (
@@ -263,7 +263,7 @@ export function EquityCurveCard() {
           ) : (
             <Skeleton.Line className="h-7 w-32 mt-1" />
           )}
-          <p className="text-[10px] text-foreground-subtle mt-0.5 max-w-xs">
+          <p className="text-2xs text-foreground-subtle mt-0.5 max-w-xs">
             {mode === 'return' ? RETURN_NOTE : VALUE_NOTE}
           </p>
         </div>
@@ -279,7 +279,7 @@ export function EquityCurveCard() {
                 aria-pressed={mode === m}
                 onClick={() => switchMode(m)}
                 className={clsx(
-                  'px-2 py-0.5 text-xs transition-colors',
+                  'px-2 py-0.5 text-xs',
                   mode === m
                     ? 'bg-primary/10 text-primary'
                     : 'text-foreground-muted hover:text-foreground',
@@ -300,7 +300,7 @@ export function EquityCurveCard() {
                 aria-pressed={range === r.key}
                 onClick={() => setRange(r.key)}
                 className={clsx(
-                  'px-2 py-0.5 text-xs rounded-md transition-colors',
+                  'px-2 py-0.5 text-xs rounded-md',
                   range === r.key
                     ? 'bg-primary/10 text-primary'
                     : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',

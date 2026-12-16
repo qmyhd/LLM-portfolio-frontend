@@ -3,8 +3,7 @@
 import useSWR from 'swr';
 import { useSession } from 'next-auth/react';
 import { UsersIcon } from '@heroicons/react/24/outline';
-import { Sidebar } from '@/components/layout/Sidebar';
-import { TopBar } from '@/components/layout/TopBar';
+import { Page } from '@/components/layout/Page';
 import { ReadOnlyNotice } from '@/components/ui/ReadOnlyNotice';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { UsersTable } from '@/components/settings/UsersTable';
@@ -23,41 +22,33 @@ export default function UsersAccessPage() {
   );
 
   return (
-    <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <TopBar />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex items-center gap-3 mb-8">
-              <UsersIcon className="h-8 w-8 text-foreground-muted" />
-              <h1 className="text-2xl font-bold text-foreground">Users and access</h1>
-            </div>
-
-            {status === 'loading' ? (
-              <Skeleton.Card />
-            ) : !isOwner ? (
-              <ReadOnlyNotice hint="Only the site owner can manage who has access." />
-            ) : (
-              <div className="space-y-8">
-                <UsersTable
-                  users={data?.users}
-                  isLoading={isLoading}
-                  error={error}
-                  onRetry={() => void mutate()}
-                  onChanged={() => mutate()}
-                />
-                <section aria-labelledby="add-account-heading">
-                  <h2 id="add-account-heading" className="text-lg font-semibold text-foreground mb-4">
-                    Add a password account
-                  </h2>
-                  <PasswordAccountForm onCreated={() => mutate()} />
-                </section>
-              </div>
-            )}
-          </div>
-        </main>
+    <Page width="narrow">
+      <div className="flex items-center gap-3 mb-8">
+        <UsersIcon className="h-8 w-8 text-foreground-muted" />
+        <h1 className="text-2xl font-bold text-foreground">Users and access</h1>
       </div>
-    </div>
+
+      {status === 'loading' ? (
+        <Skeleton.Card />
+      ) : !isOwner ? (
+        <ReadOnlyNotice hint="Only the site owner can manage who has access." />
+      ) : (
+        <div className="space-y-8">
+          <UsersTable
+            users={data?.users}
+            isLoading={isLoading}
+            error={error}
+            onRetry={() => void mutate()}
+            onChanged={() => mutate()}
+          />
+          <section aria-labelledby="add-account-heading">
+            <h2 id="add-account-heading" className="text-lg font-semibold text-foreground mb-4">
+              Add a password account
+            </h2>
+            <PasswordAccountForm onCreated={() => mutate()} />
+          </section>
+        </div>
+      )}
+    </Page>
   );
 }

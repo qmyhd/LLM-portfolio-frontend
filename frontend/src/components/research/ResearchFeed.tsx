@@ -105,7 +105,7 @@ function FeedCard({ item }: { item: FeedItem }) {
   const inner = (
     <article
       className={clsx(
-        'card p-4 border-l-2 transition-colors hover:bg-background-hover',
+        'card p-4 border-l-2 hover:bg-background-hover',
         item.direction === 'bullish' && 'border-l-profit',
         item.direction === 'bearish' && 'border-l-loss',
         item.direction === 'neutral' && 'border-l-foreground-muted/40',
@@ -133,7 +133,7 @@ function FeedCard({ item }: { item: FeedItem }) {
           ))}
         <span
           className={clsx(
-            'inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider',
+            'inline-flex items-center px-2 py-0.5 rounded-md text-2xs font-semibold',
             directionBg,
             directionColor,
           )}
@@ -143,7 +143,7 @@ function FeedCard({ item }: { item: FeedItem }) {
         {action && (
           <span
             className={clsx(
-              'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider',
+              'inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-semibold',
               ACTION_COLOR[action] || 'bg-background-tertiary text-foreground-muted',
             )}
           >
@@ -154,7 +154,7 @@ function FeedCard({ item }: { item: FeedItem }) {
           <span
             key={label}
             className={clsx(
-              'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider',
+              'inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium',
               LABEL_COLOR[label] || 'bg-background-tertiary text-foreground-muted',
             )}
             title={label}
@@ -165,7 +165,7 @@ function FeedCard({ item }: { item: FeedItem }) {
         {/* Source pill: makes it obvious which items were NLP-parsed */}
         <span
           className={clsx(
-            'inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium uppercase tracking-wider',
+            'inline-flex items-center px-1.5 py-0.5 rounded text-2xs font-medium',
             isParsed
               ? 'bg-primary/10 text-primary border border-primary/30'
               : 'bg-background-tertiary text-foreground-muted',
@@ -280,7 +280,7 @@ function FilterChip({
       type="button"
       onClick={onClick}
       className={clsx(
-        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors',
+        'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium',
         active
           ? 'bg-primary/15 text-primary border border-primary/40'
           : 'bg-background-secondary text-foreground-muted border border-border hover:text-foreground hover:bg-background-hover',
@@ -288,7 +288,7 @@ function FilterChip({
     >
       <span>{label}</span>
       {count != null && (
-        <span className="text-[10px] opacity-70 font-mono">{count}</span>
+        <span className="text-2xs opacity-70 font-mono">{count}</span>
       )}
     </button>
   );
@@ -350,7 +350,7 @@ export function ResearchFeed({ limit = 30, days = 30 }: ResearchFeedProps) {
       {/* Filter chips: channel + source */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wider text-foreground-muted font-semibold mr-1">
+          <span className="text-2xs text-foreground-muted font-semibold mr-1">
             Channel
           </span>
           <FilterChip
@@ -370,7 +370,7 @@ export function ResearchFeed({ limit = 30, days = 30 }: ResearchFeedProps) {
           />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[10px] uppercase tracking-wider text-foreground-muted font-semibold mr-1">
+          <span className="text-2xs text-foreground-muted font-semibold mr-1">
             Source
           </span>
           <FilterChip
@@ -401,7 +401,7 @@ export function ResearchFeed({ limit = 30, days = 30 }: ResearchFeedProps) {
             <Link
               key={ticker}
               href={stockHref(ticker, null)}
-              className="inline-flex items-center px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-background-secondary border border-border text-foreground hover:bg-background-hover hover:border-primary/40 transition-colors"
+              className="inline-flex items-center px-2.5 py-1 text-xs font-mono font-semibold rounded-md bg-background-secondary border border-border text-foreground hover:bg-background-hover hover:border-primary/40"
             >
               {ticker}
             </Link>

@@ -203,7 +203,7 @@ export function UserRowCard({
         <div
           role="group"
           aria-label="Confirm"
-          className="mt-3 rounded-lg border border-border bg-background px-3 py-3"
+          className="mt-3 rounded-lg border border-border bg-background-tertiary px-3 py-3"
         >
           <p className="text-sm text-foreground break-words">{confirmText[confirm]}</p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:justify-end">

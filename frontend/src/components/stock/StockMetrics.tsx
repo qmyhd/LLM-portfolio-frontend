@@ -38,7 +38,7 @@ function SectionHeader({ title, icon: Icon }: { title: string; icon: React.Eleme
   return (
     <div className="flex items-center gap-2 py-3 border-b border-border">
       <Icon className="w-4 h-4 text-foreground-muted" />
-      <span className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">
+      <span className="text-xs font-semibold text-foreground-muted">
         {title}
       </span>
     </div>

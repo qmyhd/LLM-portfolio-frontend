@@ -50,7 +50,7 @@ function numOrUndef(s: string): number | undefined {
 function TrackRecordPanel({ tr }: { tr: TrackRecord }) {
   return (
     <div className="card p-3 mt-3">
-      <p className="text-xs uppercase tracking-wider text-foreground-muted mb-2">Track record</p>
+      <p className="text-xs text-foreground-muted mb-2">Track record</p>
       <div className="grid grid-cols-3 gap-2 text-sm">
         <div><span className="text-foreground-muted text-xs">Trades</span><p className="font-mono">{tr.tradeCount}</p></div>
         <div><span className="text-foreground-muted text-xs">Realized</span>
@@ -78,7 +78,7 @@ function SavedView({ profile, ticker, bucket, onRefresh }: {
   return (
     <div className="p-4 space-y-3 overflow-y-auto">
       <div className="flex items-center justify-between">
-        <span className="text-xs uppercase tracking-wider text-foreground-muted">
+        <span className="text-xs text-foreground-muted">
           Thesis · {BUCKET_LABELS[bucket]}
         </span>
         <span className="text-xs font-mono">
@@ -104,7 +104,7 @@ function SavedView({ profile, ticker, bucket, onRefresh }: {
         </p>
       )}
       {profile.tags.length > 0 && (
-        <div className="flex flex-wrap gap-1">{profile.tags.map((t) => <span key={t} className="text-[10px] px-2 py-0.5 rounded bg-background-tertiary">{t}</span>)}</div>
+        <div className="flex flex-wrap gap-1">{profile.tags.map((t) => <span key={t} className="text-2xs px-2 py-0.5 rounded bg-background-tertiary">{t}</span>)}</div>
       )}
       {profile.trackRecord && <TrackRecordPanel tr={profile.trackRecord} />}
 
@@ -294,7 +294,7 @@ export function ProfilePanel({ ticker, onSaved }: ProfilePanelProps) {
 
       {step === 'interview' && (
         <div className="space-y-3">
-          <p className="text-xs uppercase tracking-wider text-foreground-muted">A few questions</p>
+          <p className="text-xs text-foreground-muted">A few questions</p>
           {questions.map((q) => (
             <div key={q.question}>
               <label className="text-sm text-foreground">{q.question}</label>
@@ -312,14 +312,14 @@ export function ProfilePanel({ ticker, onSaved }: ProfilePanelProps) {
 
       {step === 'review' && (
         <div className="space-y-2">
-          <p className="text-xs uppercase tracking-wider text-foreground-muted">Review &amp; edit</p>
+          <p className="text-xs text-foreground-muted">Review &amp; edit</p>
           <textarea rows={4} value={draft.thesis} onChange={(e) => setDraft({ ...draft, thesis: e.target.value })}
             placeholder="Thesis" className="w-full bg-background-secondary border border-border rounded-md px-3 py-2 text-sm resize-none" />
           <div className="flex items-center gap-2">
             <span className="text-xs text-foreground-muted">Conviction</span>
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} onClick={() => setDraft({ ...draft, conviction: n })}
-                className={`w-7 h-7 rounded text-xs ${draft.conviction === n ? 'bg-primary text-white' : 'bg-background-tertiary'}`}>{n}</button>
+                className={`w-7 h-7 rounded text-xs ${draft.conviction === n ? 'bg-primary text-on-bright' : 'bg-background-tertiary'}`}>{n}</button>
             ))}
           </div>
           <textarea rows={2} value={draft.bullCase} onChange={(e) => setDraft({ ...draft, bullCase: e.target.value })}
