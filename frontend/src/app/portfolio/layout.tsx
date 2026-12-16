@@ -2,38 +2,45 @@
 
 import { Suspense, type ReactNode } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
+import { PortfolioTabs } from '@/components/portfolio/PortfolioTabs';
 import { BucketProvider } from '@/contexts/BucketContext';
 import { parseBucket } from '@/lib/bucket';
 
-interface PortfolioLayoutProps {
-  children: ReactNode;
-}
+const BAR = 'mx-auto flex w-full max-w-[1180px] flex-col gap-3 px-4 pt-4 md:min-h-[58px] md:flex-row md:items-center md:justify-between md:px-5 md:pt-5';
 
 /**
- * Provides the active strategy bucket to all `/portfolio/*` pages.
- *
- * Reads the bucket from the URL (`?bucket=long_term`) and exposes it via
- * `BucketContext`. Pages render `<BucketSwitcher />` themselves so the
- * tab strip lives inside each page's main content (matches the existing
- * per-page Sidebar/TopBar layout pattern).
+ * Wraps every /portfolio page: the sub-tabs and bucket switch stay in place
+ * while the page under them changes, and the bucket from the URL
+ * (`?bucket=long_term`) reaches every hook through BucketContext.
  */
-function PortfolioLayoutInner({ children }: PortfolioLayoutProps) {
-  const searchParams = useSearchParams();
-  const bucket = parseBucket(searchParams.get('bucket'));
-  return <BucketProvider bucket={bucket}>{children}</BucketProvider>;
+function WithBucket({ children }: { children: ReactNode }) {
+  const bucket = parseBucket(useSearchParams().get('bucket'));
+  return (
+    <BucketProvider bucket={bucket}>
+      <div className={BAR}>
+        <PortfolioTabs bucket={bucket} />
+        <BucketSwitcher />
+      </div>
+      {children}
+    </BucketProvider>
+  );
 }
 
-export default function PortfolioLayout({ children }: PortfolioLayoutProps) {
-  // Suspense boundary required because useSearchParams suspends during
-  // streaming SSR for client components. The fallback intentionally
-  // renders NOTHING (not children) — rendering children inside the
-  // fallback would let hooks run without BucketProvider, returning a
-  // stale `null` bucket and triggering a wrong-data fetch that gets
-  // re-fetched once the provider resolves. A brief blank flash is
-  // preferable to flashing wrong data.
+export default function PortfolioLayout({ children }: { children: ReactNode }) {
+  // useSearchParams suspends in the static HTML. The fallback draws the bar but
+  // not the page: a page outside BucketProvider would fetch with no bucket and
+  // flash the wrong numbers.
   return (
-    <Suspense fallback={null}>
-      <PortfolioLayoutInner>{children}</PortfolioLayoutInner>
+    <Suspense
+      fallback={
+        <div className={BAR}>
+          <PortfolioTabs bucket={null} />
+          <div className="h-[44px] md:h-[38px]" />
+        </div>
+      }
+    >
+      <WithBucket>{children}</WithBucket>
     </Suspense>
   );
 }
