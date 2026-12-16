@@ -58,11 +58,11 @@ export function MoversCard({ rows = 6 }: { rows?: number }) {
               <li key={r.symbol} className="border-t border-line first:border-t-0">
                 <TickerLink
                   symbol={r.symbol}
-                  className="-mx-2 grid h-[45px] grid-cols-[50px_minmax(0,1fr)_60px_44px_76px] items-center gap-2 rounded-control px-2 hover:bg-white/[0.06] sm:gap-2.5"
+                  className="-mx-2 grid h-[45px] grid-cols-[52px_minmax(0,1fr)_72px_80px] items-center gap-2.5 rounded-control px-2 hover:bg-white/[0.06] sm:grid-cols-[52px_minmax(0,1fr)_60px_44px_80px]"
                 >
                   <span className="font-mono text-sm font-semibold text-cyan">{r.symbol}</span>
-                  <span className="truncate text-sm text-foreground-muted">{r.name}</span>
-                  <MiniSparkline data={sparklinesMap[r.symbol] ?? []} width={60} height={22} />
+                  <span className="truncate text-sm text-foreground-muted max-sm:hidden">{r.name}</span>
+                  <MiniSparkline data={sparklinesMap[r.symbol] ?? []} width={60} height={22} className="max-sm:w-full" />
                   <Meter value={r.bar} tone={(r.pct ?? 0) < 0 ? 'down' : 'up'} track={false} className="w-full" />
                   <span className="text-right text-sm">
                     {r.pricePending ? <span className="text-xs text-foreground-muted">— Pending</span> : <Change value={r.pct} decimals={1} live />}

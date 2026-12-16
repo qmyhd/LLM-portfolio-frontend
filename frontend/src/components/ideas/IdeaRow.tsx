@@ -21,6 +21,7 @@ export function IdeaRow({ item, detail }: IdeaRowProps) {
   const levels = (item.levels ?? []).slice(0, 4);
   const others = item.tickers.filter((t) => t !== item.ticker).slice(0, 3);
   const action = item.action && item.action !== 'none' ? item.action.toLowerCase() : null;
+  const hasChips = levels.length > 0 || (detail && (action !== null || item.labels.length > 0));
   const score = !parsed && item.sentimentScore != null && Math.abs(item.sentimentScore) > 0.05 ? item.sentimentScore : null;
 
   const body = (
@@ -34,7 +35,7 @@ export function IdeaRow({ item, detail }: IdeaRowProps) {
         <span className={clsx('mr-2.5 text-[15px] leading-relaxed [overflow-wrap:anywhere]', !parsed && 'whitespace-pre-wrap text-foreground/90', detail && 'line-clamp-4')}>
           {item.ideaText}
         </span>
-        {(levels.length > 0 || detail) && (
+        {hasChips && (
           <span className={clsx('flex-wrap gap-1.5 align-middle', detail ? 'mt-2 flex' : 'inline-flex max-sm:mt-1.5 max-sm:flex')}>
             {detail && action && <Chip tone={ACTION[action] ?? 'quiet'}>{labelText(action)}</Chip>}
             {levels.map((l, i) => <Chip key={i} tone={levelTone(l.kind)}>{levelText(l)}</Chip>)}

@@ -429,6 +429,11 @@ describe("positionCardModel, no market price yet", () => {
     const m = positionCardModel({ positions: [hiddenPos({ ...none, currentPrice: null, equity: null })], totalEquity: null, profile: { ...heldProfile, unrealizedPnlPct: 0 } });
     expect(m).toMatchObject({ pricePending: true, heroText: "—", todayText: "—" });
   });
+  it("held with no return yet is still a position; only `held` decides", () => {
+    const profile = { ...heldProfile, unrealizedPnlPct: null };
+    expect(positionCardModel({ positions: [], totalEquity: null, profile })).toMatchObject({ kind: "position", heroText: "—", heroArrow: "" });
+    expect(positionCardModel({ positions: [], totalEquity: null, profile: { ...profile, held: false } }).kind).toBe("none");
+  });
   it("a real price, and a backend without priceSource, are unchanged", () => {
     expect(positionCardModel({ positions: [pos({ priceSource: "snaptrade" })], totalEquity: 10_000 })).toMatchObject({ pricePending: false, heroText: "+10.00%" });
     expect(positionCardModel({ positions: [pos()], totalEquity: 10_000 })).toMatchObject({ pricePending: false, heroText: "+10.00%" });

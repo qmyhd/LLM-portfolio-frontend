@@ -75,8 +75,8 @@ export function DashboardTop() {
   return (
     <>
       <PageHeader
-        // Two lines of room on phones and one on desktop, whatever the sentence turns out to be.
-        title={<span className="block min-h-[2.5em] md:min-h-[1.25em]">{ready ? sentence : <Skeleton.Line className="h-[1.1em] w-[15em] max-w-full" />}</span>}
+        // A fixed three lines on phones and two on desktop, so the cards below never move.
+        title={<span className="flex min-h-[3.75em] items-end md:min-h-[2.5em]">{ready ? <span>{sentence}</span> : <Skeleton.Line className="h-[1.1em] w-[15em] max-w-full" />}</span>}
         action={
           <AppLink href="/ideas" className="btn-secondary press">
             <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />

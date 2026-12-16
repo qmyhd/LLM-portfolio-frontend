@@ -11,10 +11,10 @@ import type { StockProfileCurrent } from '@/types/api';
 import { formatPrice, formatSignedMoney, formatPercent } from '@/lib/format';
 import { pnlTextColor, trendDirection, FAVORITE_COLOR } from '@/lib/colors';
 import { COMPANY_NAMES } from '@/lib/mappers';
-import { TimeRangeTabs } from '@/components/ui/TimeRangeTabs';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
 
 type StockTimeRange = '1D' | '1W' | '1M' | '3M' | '1Y' | 'ALL';
-const RANGES: readonly StockTimeRange[] = ['1D', '1W', '1M', '3M', '1Y', 'ALL'];
+const RANGES = (['1D', '1W', '1M', '3M', '1Y', 'ALL'] as const).map((value) => ({ value, label: value === 'ALL' ? 'All' : value }));
 
 function getReturnForRange(
   profile: StockProfileCurrent,
@@ -97,7 +97,7 @@ export function RobinhoodStockHeader({
           )}
 
           {/* Time range tabs */}
-          <TimeRangeTabs ranges={RANGES} value={range} onChange={setRange} className="mt-3" />
+          <SegmentedControl label="Return over" options={RANGES} value={range} onChange={setRange} mono className="mt-3 w-fit" />
         </div>
 
         {/* Favorite button */}

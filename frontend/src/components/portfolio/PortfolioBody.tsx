@@ -35,7 +35,7 @@ export function PortfolioBody() {
       <DashboardTop />
       <div className={`${TWO} lg:!items-stretch`}>
         <EquityCurveCard />
-        <MoversCard rows={9} />
+        <MoversCard rows={8} />
       </div>
       <RecentIdeas />
       <div className={TWO}>

@@ -1,15 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import { clsx } from 'clsx';
-import { CardSpotlight } from '@/components/ui/CardSpotlight';
+import { Card, SectionHeading } from '@/components/ui/Card';
+import { LoadError } from '@/components/ui/LoadError';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { TickerLink } from '@/components/ui/TickerLink';
 import { SentimentGauge } from '@/components/sentiment/SentimentGauge';
 import {
   describeSentiment,
   distribution,
   formatScore,
   latestNoteAt,
-  retryLabel,
   scoreTone,
   trendArrow,
   visibleSides,
@@ -27,7 +28,7 @@ const TONE_TEXT: Record<Tone, string> = {
 const SEGMENT_BG = {
   bullish: 'bg-profit',
   neutral: 'bg-sentiment-neutral',
-  mixed: 'bg-foreground-subtle',
+  mixed: 'bg-level',
   bearish: 'bg-loss',
 } as const;
 
@@ -35,16 +36,11 @@ const LOW_EVIDENCE = 0.5;
 
 function SentimentSkeleton() {
   return (
-    <CardSpotlight className="card">
-      <div className="px-5 py-4 border-b border-border">
-        <div className="h-5 w-24 bg-background-hover rounded animate-pulse" />
-      </div>
-      <div className="p-4 space-y-4 animate-pulse">
-        <div className="mx-auto h-28 w-56 bg-background-hover rounded-t-full" />
-        <div className="h-3 w-full bg-background-hover rounded-full" />
-        <div className="h-16 w-full bg-background-hover rounded-lg" />
-      </div>
-    </CardSpotlight>
+    <div className="space-y-4">
+      <Skeleton.Line className="mx-auto h-[200px] w-60 rounded-t-full" />
+      <Skeleton.Line className="h-12 w-full" />
+      <Skeleton.Line className="h-[190px] w-full" />
+    </div>
   );
 }
 
@@ -64,11 +60,11 @@ function Trend({ label, change }: { label: string; change: number | null }) {
 function SideRow({ who, side }: { who: string; side: SentimentSide }) {
   const tone = side.evidenceWeight < LOW_EVIDENCE ? 'neutral' : scoreTone(side.score);
   return (
-    <div className="flex items-center justify-between text-xs">
+    <div className="flex items-center min-h-[26px] justify-between text-[13px]">
       <span className="text-foreground-muted">{who}</span>
-      <span className="font-mono">
-        <span className={TONE_TEXT[tone]}>{formatScore(side.score)}</span>
-        <span className="text-foreground-subtle"> · {side.label} · {side.ideaCount} ideas</span>
+      <span>
+        <span className={clsx('font-mono', TONE_TEXT[tone])}>{formatScore(side.score)}</span>
+        <span className="text-foreground-muted"> {side.label}, {side.ideaCount} ideas</span>
       </span>
     </div>
   );
@@ -84,16 +80,16 @@ function Body({ d }: { d: SentimentData }) {
   const allScope = d.ticker === 'ALL';
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="space-y-4">
       <p className="sr-only">{description}</p>
 
       {/* Gauge + readout */}
       <div className="flex flex-col items-center">
         <SentimentGauge score={d.score} lowEvidence={lowEvidence} />
         <div className="-mt-3 text-center" aria-hidden="true">
-          <div className={clsx('text-3xl font-bold font-mono', TONE_TEXT[tone])}>{formatScore(d.score)}</div>
-          <div className="text-sm text-foreground-muted">{d.scoreLabel}</div>
-          <div className="mt-1 flex justify-center gap-3 text-2xs">
+          <div className={clsx('text-[28px] font-medium font-mono tracking-[-0.03em]', TONE_TEXT[tone])}>{formatScore(d.score)}</div>
+          <div className="text-sm">{d.scoreLabel}</div>
+          <div className="mt-1 flex justify-center gap-3 text-xs">
             <Trend label="7d" change={d.change7d} />
             <Trend label="30d" change={d.change30d} />
           </div>
@@ -101,7 +97,7 @@ function Body({ d }: { d: SentimentData }) {
       </div>
 
       {/* What it is based on */}
-      <p className="text-2xs text-foreground-subtle text-center" aria-hidden="true">
+      <p className="text-xs text-foreground-muted text-center" aria-hidden="true">
         Based on {d.messageCount} message{d.messageCount === 1 ? '' : 's'} ({d.totalMentions} idea
         {d.totalMentions === 1 ? '' : 's'}) in the last {d.window}. Recent notes count more (half-life{' '}
         {d.halfLifeDays} days).
@@ -115,14 +111,14 @@ function Body({ d }: { d: SentimentData }) {
       {/* Distribution: counts, all four directions, sums to 100% */}
       {total > 0 && (
         <div aria-hidden="true">
-          <div className="flex h-2.5 rounded-full overflow-hidden bg-background-hover">
+          <div className="flex h-2 gap-[3px]">
             {segments.map((s) =>
               s.count > 0 ? (
-                <div key={s.key} className={SEGMENT_BG[s.key]} style={{ width: `${s.pct}%` }} title={`${s.label}: ${s.count}`} />
+                <div key={s.key} className={clsx('rounded', SEGMENT_BG[s.key])} style={{ width: `${s.pct}%` }} title={`${s.label}: ${s.count}`} />
               ) : null,
             )}
           </div>
-          <ul className="mt-2 grid grid-cols-4 gap-1 text-2xs text-center">
+          <ul className="mt-2 grid grid-cols-2 gap-1 text-xs sm:grid-cols-4 sm:text-center">
             {segments.map((s) => (
               <li key={s.key}>
                 <span className={clsx('inline-block w-2 h-2 rounded-sm mr-1 align-middle', SEGMENT_BG[s.key])} />
@@ -136,7 +132,7 @@ function Body({ d }: { d: SentimentData }) {
 
       {/* Qais vs everyone else */}
       {sides.length > 0 && (
-        <div className="space-y-1 border-t border-border pt-3">
+        <div className="space-y-1 border-t border-line pt-3">
           {sides.map((r) => (
             <SideRow key={r.who} who={r.who} side={r.side} />
           ))}
@@ -145,24 +141,20 @@ function Body({ d }: { d: SentimentData }) {
 
       {/* What moved it */}
       {d.movers.length > 0 && (
-        <div className="border-t border-border pt-3">
-          <div className="text-2xs text-foreground-subtle mb-1.5">
-            Moved it most (14 days)
-          </div>
+        <div className="border-t border-line pt-3">
+          <h3 className="mb-1 text-[13px] text-foreground-muted">Moved it most, last 14 days</h3>
           <ul className="space-y-1">
             {d.movers.map((m) => (
-              <li key={m.key} className="flex items-center justify-between gap-2 text-xs">
+              <li key={m.key} className="flex items-center min-h-[30px] justify-between gap-2 text-[13px]">
                 <span className="truncate text-foreground-muted" title={m.label}>
                   {allScope && m.key !== 'MARKET' ? (
-                    <Link href={`/stock/${encodeURIComponent(m.key)}`} className="hover:text-foreground">
-                      {m.label}
-                    </Link>
+                    <TickerLink symbol={m.key} />
                   ) : allScope ? (
                     'Market-wide notes'
                   ) : (
                     m.label
                   )}
-                  {allScope && <span className="text-foreground-subtle"> · {m.ideaCount} ideas</span>}
+                  {allScope && <span> {m.ideaCount} ideas</span>}
                 </span>
                 <span className={clsx('font-mono shrink-0', TONE_TEXT[m.points > 0 ? 'bullish' : 'bearish'])}>
                   {m.points > 0 ? '+' : '−'}
@@ -185,38 +177,16 @@ interface SentimentOverviewProps {
 
 export function SentimentOverview({ ticker, window = '30d' }: SentimentOverviewProps = {}) {
   const { data, error, isLoading, isValidating, refresh } = useSentiment(ticker, window);
-
-  if (isLoading) return <SentimentSkeleton />;
+  const latest = data ? latestNoteAt(data) : null;
 
   return (
-    <CardSpotlight className="card">
-      <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">
-          Sentiment
-          <span className="ml-2 text-xs font-normal text-foreground-subtle">{ticker || 'All notes'}</span>
-        </h2>
-        {data && latestNoteAt(data) && (
-          <span className="text-2xs text-foreground-subtle" title={formatExactDateTime(latestNoteAt(data))}>
-            latest note {formatTimeAgo(latestNoteAt(data))}
-          </span>
-        )}
-      </div>
-
-      {error || !data ? (
-        <div className="p-6 text-center text-sm text-foreground-muted">
-          Sentiment is unavailable right now.{' '}
-          <button
-            type="button"
-            onClick={refresh}
-            disabled={isValidating}
-            className="underline hover:text-foreground disabled:opacity-60 disabled:no-underline"
-          >
-            {retryLabel(isValidating)}
-          </button>
-        </div>
-      ) : (
-        <Body d={data} />
-      )}
-    </CardSpotlight>
+    <Card>
+      <SectionHeading
+        title="Sentiment"
+        meta={ticker || 'All notes'}
+        action={latest && <span className="text-xs text-foreground-muted" title={formatExactDateTime(latest)}>Latest note {formatTimeAgo(latest)}</span>}
+      />
+      {isLoading && !data ? <SentimentSkeleton /> : data ? <Body d={data} /> : <LoadError what="sentiment" onRetry={refresh} retrying={isValidating || !error} />}
+    </Card>
   );
 }

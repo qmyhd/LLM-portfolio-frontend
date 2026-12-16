@@ -12,7 +12,6 @@ interface CurveChartProps {
   format: (v: number) => string;
   /** Axis labels, when they should be shorter than the readout. */
   formatTick?: (v: number) => string;
-  height?: number;
   /** The whole chart in one sentence. */
   label: string;
   className?: string;
@@ -27,26 +26,27 @@ const TOKEN: Record<Band, string> = { up: '--c-up', down: '--c-down', plain: '--
 
 /**
  * A line over time, with a readout that follows the pointer, finger or arrow
- * keys. Plain SVG on the design tokens: use it for one series. Candles and
+ * keys. Fills its parent, which sets the height. Plain SVG on the design tokens:
+ * use it for one series. Candles and
  * overlays belong to lightweight-charts, loaded with next/dynamic.
  */
-export function CurveChart({ points, fromZero = false, format, formatTick = format, height = 250, label, className }: CurveChartProps) {
+export function CurveChart({ points, fromZero = false, format, formatTick = format, label, className }: CurveChartProps) {
   const box = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const [at, setAt] = useState<number | null>(null);
   const id = useId().replace(/:/g, '');
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    const ro = new ResizeObserver(([e]) => setSize({ width: Math.round(e.contentRect.width), height: Math.round(e.contentRect.height) }));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
   const n = points.length;
   const plotW = Math.max(0, width - AXIS);
-  const plotH = height - FOOT;
+  const plotH = Math.max(0, height - FOOT);
   const shape = useMemo(
     () => (n > 1 && plotW > 0 ? curveShape(points.map((p) => p.value), plotW, plotH, fromZero) : null),
     [points, n, plotW, plotH, fromZero],
@@ -81,8 +81,7 @@ export function CurveChart({ points, fromZero = false, format, formatTick = form
       onPointerDown={follow}
       onPointerLeave={() => setAt(null)}
       onPointerCancel={() => setAt(null)}
-      className={clsx('relative touch-pan-y select-none rounded-control', className)}
-      style={{ height }}
+      className={clsx('relative h-full touch-pan-y select-none rounded-control', className)}
     >
       {shape && (
         <svg width={width} height={height} aria-hidden="true" className="absolute inset-0 overflow-visible">

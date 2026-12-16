@@ -132,7 +132,7 @@ export function EquityCurveCard() {
         ) : null}
       </div>
 
-      <div className={clsx('h-[250px] transition-opacity duration-state', stale && 'opacity-60')} data-fade>
+      <div className={clsx('h-[230px] sm:h-[276px] transition-opacity duration-state', stale && 'opacity-60')} data-fade>
         {loading ? (
           <Skeleton.Line className="h-full w-full rounded-control" />
         ) : failed ? (

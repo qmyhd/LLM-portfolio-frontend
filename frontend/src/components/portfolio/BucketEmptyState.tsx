@@ -1,7 +1,7 @@
 'use client';
 
-import Link from 'next/link';
-import { BriefcaseIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { BriefcaseIcon } from '@heroicons/react/24/outline';
+import { AppLink } from '@/components/ui/AppLink';
 import { useBucket } from '@/contexts/BucketContext';
 import { BUCKET_LABELS } from '@/lib/bucket';
 
@@ -19,32 +19,15 @@ export function BucketEmptyState() {
   const label = bucket ? BUCKET_LABELS[bucket] : 'this bucket';
 
   return (
-    <div className="card p-10 text-center max-w-xl mx-auto">
-      <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
-        <BriefcaseIcon className="w-6 h-6" />
-      </div>
-      <h2 className="text-lg font-semibold text-foreground">
-        Nothing in <span className="text-primary">{label}</span> yet
-      </h2>
-      <p className="text-sm text-foreground-muted mt-2 max-w-md mx-auto">
-        No accounts are assigned to this strategy bucket. Assign one in Settings
-        — once a SnapTrade account is tagged, its positions, trades, and equity
-        curve will surface here automatically.
+    <div className="card mx-auto max-w-xl p-8 text-center">
+      <BriefcaseIcon className="mx-auto mb-3 h-8 w-8 text-foreground-subtle" aria-hidden="true" />
+      <h1 className="text-[17px] font-semibold">Nothing in {label} yet</h1>
+      <p className="mx-auto mt-2 max-w-md text-sm text-foreground-muted">
+        No account is assigned to this bucket. Assign one in Settings and its positions, trades and curve show up here.
       </p>
-      <div className="mt-5 flex items-center justify-center gap-3">
-        <Link
-          href="/settings"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-primary text-on-bright text-sm font-medium hover:bg-primary/90"
-        >
-          <Cog6ToothIcon className="w-4 h-4" />
-          Open Settings
-        </Link>
-        <Link
-          href="/portfolio"
-          className="text-sm text-foreground-muted hover:text-foreground"
-        >
-          Back to all buckets
-        </Link>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+        <AppLink href="/settings" className="btn-primary press">Open settings</AppLink>
+        <AppLink href="/portfolio" className="btn-ghost press">Show all buckets</AppLink>
       </div>
     </div>
   );

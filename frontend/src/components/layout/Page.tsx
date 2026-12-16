@@ -32,8 +32,8 @@ export function Page({ children, width = 'wide', className }: PageProps) {
 export function PageHeader({ title, lead, action }: { title: ReactNode; lead?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-      <div className="min-w-0 max-w-[26em]">
-        <h1 className="headline">{title}</h1>
+      <div className="min-w-0">
+        <h1 className="headline max-w-[26em]">{title}</h1>
         {lead && <p className="mt-1.5 text-[15px] text-foreground-muted">{lead}</p>}
       </div>
       {action}

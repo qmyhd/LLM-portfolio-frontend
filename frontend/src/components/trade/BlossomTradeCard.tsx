@@ -92,7 +92,7 @@ function getTradeStyle(trade: EnrichedTrade): TradeStyle {
 }
 
 /** The story this card opens: an order's own story, or the nearest trade to an activity's date. */
-function storyLink(trade: EnrichedTrade): string | null {
+export function storyLink(trade: EnrichedTrade): string | null {
   const type = trade.type.toUpperCase();
   if (type !== 'BUY' && type !== 'SELL') return null;
   if (trade.source === 'order') return `${storyPath(trade.symbol)}/${encodeURIComponent(trade.id)}`;

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { AppLink } from '@/components/ui/AppLink';
 import { ExclamationTriangleIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import { usePortfolio } from '@/hooks';
 import { usePrivacy } from '@/hooks/usePrivacy';
@@ -16,11 +16,8 @@ export function ConnectionBanner() {
 
   return (
     <div
-      className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm ${
-        isError
-          ? 'bg-loss/10 text-loss border border-loss/20'
-          : 'bg-status-warning/10 text-status-warning border border-status-warning/20'
-      }`}
+      role="status"
+      className={`card flex items-center gap-3 px-4 py-1.5 text-sm ${isError ? 'tint-down text-down' : 'tint-amber text-amber'}`}
     >
       {isError ? (
         <XCircleIcon className="h-4 w-4 flex-shrink-0" />
@@ -32,12 +29,12 @@ export function ConnectionBanner() {
         Data may be stale.
       </span>
       {isOwner && (
-        <Link
+        <AppLink
           href="/settings"
           className="font-medium underline underline-offset-2 hover:opacity-80 flex-shrink-0 inline-flex items-center min-h-[40px]"
         >
           Reconnect
-        </Link>
+        </AppLink>
       )}
     </div>
   );

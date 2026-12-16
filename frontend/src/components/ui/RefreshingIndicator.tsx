@@ -34,7 +34,11 @@ export function RefreshingIndicator({
         )}
         aria-hidden
       />
-      {updating ? 'Updating…' : time ? `as of ${time}` : null}
+      {/* Both are laid out, so the line keeps its width as it switches. */}
+      <span className="grid">
+        <span className={clsx('col-start-1 row-start-1', !updating && 'invisible')}>Updating</span>
+        <span className={clsx('col-start-1 row-start-1', updating && 'invisible')}>{time ? `As of ${time}` : null}</span>
+      </span>
     </span>
   );
 }

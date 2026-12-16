@@ -1,127 +1,94 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import {
-  ShieldCheckIcon,
-  ExclamationTriangleIcon,
-} from '@heroicons/react/24/outline';
+import useSWR from 'swr';
+import { Card, SectionHeading } from '@/components/ui/Card';
+import { Tag, type Tone } from '@/components/ui/Chip';
+import { LoadError } from '@/components/ui/LoadError';
+import { Meter } from '@/components/ui/Meter';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatNumber, formatPercent } from '@/lib/format';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
+import { apiFetcher } from '@/lib/api-fetcher';
+import { formatNumber, formatPercent } from '@/lib/format';
 import { riskState } from '@/lib/stock-view';
 import type { PortfolioRiskReport, PortfolioRiskResponse } from '@/types/api';
 
+/** HHI bands: 0 is spread evenly, 1 is a single holding. */
+function spread(hhi: number): [Tone, string] {
+  if (hhi < 0.15) return ['up', 'Diversified'];
+  return hhi < 0.25 ? ['amber', 'Moderate'] : ['down', 'Concentrated'];
+}
+
+/** The saved risk report: how much a bad day or week could cost, and how spread out the holdings are. */
 export function PortfolioRiskCard() {
-  const [risk, setRisk] = useState<PortfolioRiskResponse | null>(null);
-  const [loading, setLoading] = useState(true);
   const bucket = useBucket();
+  const { data, error, isLoading, isValidating, mutate } = useSWR<PortfolioRiskResponse>(withBucket('/api/portfolio/risk', bucket), apiFetcher, {
+    revalidateOnFocus: false,
+    dedupingInterval: 300_000,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    fetch(withBucket('/api/portfolio/risk', bucket))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!cancelled) setRisk(data);
-      })
-      .catch(() => {
-        if (!cancelled) setRisk(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [bucket]);
-
-  if (loading) {
+  if (isLoading && !data) {
     return (
-      <div className="card p-4 space-y-3">
-        <Skeleton.Line className="h-4 w-32" />
-        <Skeleton.Line className="h-3 w-full" />
-        <Skeleton.Line className="h-3 w-3/4" />
-      </div>
+      <Card>
+        <SectionHeading title="Risk" />
+        <Skeleton.Rows rows={4} height={34} />
+        <Skeleton.Line className="mt-4 h-[100px] w-full" />
+      </Card>
+    );
+  }
+  if (error && !data) {
+    return (
+      <Card>
+        <SectionHeading title="Risk" />
+        <LoadError what="the risk report" onRetry={() => void mutate()} retrying={isValidating} />
+      </Card>
+    );
+  }
+  if (riskState(data) === 'unavailable') {
+    return (
+      <Card>
+        <SectionHeading title="Risk" />
+        <p className="text-sm text-foreground-muted">Not analysed yet.</p>
+      </Card>
     );
   }
 
-  if (!risk) return null;
-
-  if (riskState(risk) === 'unavailable') {
-    return (
-      <div className="card p-4">
-        <span className="text-sm font-medium text-foreground-muted">Portfolio Risk</span>
-        <p className="mt-2 text-sm text-foreground-muted">Not analysed yet.</p>
-      </div>
-    );
-  }
-  // Narrow for the compiler: riskState checked the fields the card reads.
-  const report = risk as PortfolioRiskReport;
-
-  const hhi = report.concentration_hhi;
-  const concentrationLevel = hhi < 0.15 ? 'Diversified' : hhi < 0.25 ? 'Moderate' : 'Concentrated';
-  const concentrationColor = hhi < 0.15 ? 'text-green-400' : hhi < 0.25 ? 'text-yellow-400' : 'text-red-400';
-  const Icon = hhi >= 0.25 ? ExclamationTriangleIcon : ShieldCheckIcon;
-
-  // Top sector exposures (up to 3)
-  const topSectors = Object.entries(report.sector_exposure || {})
-    .sort(([, a], [, b]) => b - a)
-    .slice(0, 3);
+  // Narrow for the compiler: riskState checked the fields read below.
+  const report = data as PortfolioRiskReport;
+  const [tone, label] = spread(report.concentration_hhi);
+  const sectors = Object.entries(report.sector_exposure || {}).sort(([, a], [, b]) => b - a).slice(0, 3);
 
   return (
-    <div className="card p-4">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-medium text-foreground-muted">Portfolio Risk</span>
-        <div className={`flex items-center gap-1 ${concentrationColor}`}>
-          <Icon className="h-4 w-4" />
-          <span className="text-xs font-medium">{concentrationLevel}</span>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        {/* VaR 1-Day */}
-        <div className="flex justify-between text-sm">
-          <span className="text-foreground-muted">VaR 95% (1D)</span>
-          <span className="font-mono text-loss">
-            -{formatPercent(report.var_95_1d_pct, 1)}
-          </span>
-        </div>
-
-        {/* VaR 5-Day */}
-        <div className="flex justify-between text-sm">
-          <span className="text-foreground-muted">VaR 95% (5D)</span>
-          <span className="font-mono text-loss">
-            -{formatPercent(report.var_95_5d_pct, 1)}
-          </span>
-        </div>
-
-        {/* HHI */}
-        <div className="flex justify-between text-sm">
-          <span className="text-foreground-muted">Concentration (HHI)</span>
-          <span className="font-mono text-foreground">{formatNumber(hhi, 3)}</span>
-        </div>
-
-        {/* Diversification Ratio */}
-        <div className="flex justify-between text-sm">
-          <span className="text-foreground-muted">Diversification</span>
-          <span className="font-mono text-foreground">{formatNumber(report.diversification_ratio, 2)}x</span>
-        </div>
-      </div>
-
-      {/* Sector Exposure */}
-      {topSectors.length > 0 && (
-        <div className="mt-3 pt-3 border-t border-border">
-          <span className="text-2xs text-foreground-subtle">Top Sectors</span>
-          <div className="mt-1.5 space-y-1">
-            {topSectors.map(([sector, weight]) => (
-              <div key={sector} className="flex justify-between text-xs">
-                <span className="text-foreground-muted truncate">{sector}</span>
-                <span className="font-mono text-foreground">{Math.round(weight * 100)}%</span>
-              </div>
+    <Card>
+      <SectionHeading title="Risk" action={<Tag tone={tone}>{label}</Tag>} />
+      <dl className="text-sm">
+        <Row name="Bad day (VaR 95%)" value={`−${formatPercent(report.var_95_1d_pct, 1)}`} tone="text-down" />
+        <Row name="Bad week (VaR 95%)" value={`−${formatPercent(report.var_95_5d_pct, 1)}`} tone="text-down" />
+        <Row name="Concentration (HHI)" value={formatNumber(report.concentration_hhi, 3)} />
+        <Row name="Diversification" value={`${formatNumber(report.diversification_ratio, 2)}x`} />
+      </dl>
+      {sectors.length > 0 && (
+        <div className="mt-3 border-t border-line pt-3">
+          <h3 className="mb-1 text-[13px] text-foreground-muted">Top sectors</h3>
+          <ul className="text-sm">
+            {sectors.map(([sector, weight]) => (
+              <li key={sector} className="flex min-h-[30px] items-center gap-3">
+                <span className="min-w-0 flex-1 truncate">{sector}</span>
+                <Meter value={weight * 100} tone="cyan" className="w-20" />
+                <span className="w-10 text-right font-mono">{Math.round(weight * 100)}%</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
+    </Card>
+  );
+}
+
+function Row({ name, value, tone }: { name: string; value: string; tone?: string }) {
+  return (
+    <div className="flex min-h-[34px] items-center justify-between gap-3">
+      <dt className="text-foreground-muted">{name}</dt>
+      <dd className={`font-mono ${tone ?? ''}`}>{value}</dd>
     </div>
   );
 }

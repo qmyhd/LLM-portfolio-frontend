@@ -1,30 +1,30 @@
 'use client';
 
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import Link from 'next/link';
 import { clsx } from 'clsx';
 import {
   ChevronUpIcon,
   ChevronDownIcon,
-  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { usePortfolio, useSparklines } from '@/hooks';
 import { usePrivacy } from '@/hooks/usePrivacy';
-import { useBucket } from '@/contexts/BucketContext';
-import { stockHref } from '@/lib/bucket';
 import { AssetBadge } from '@/components/ui/AssetBadge';
 import {
   isColumnHidden,
   isSortKey,
   resolveSort,
-  signBgClass,
   signTextClass,
   sortRows,
   toHoldingRow,
   type SortDir,
   type SortKey,
 } from '@/lib/holdings-view';
-import { CardSpotlight } from '@/components/ui/CardSpotlight';
+import { Card, SectionHeading } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { LoadError } from '@/components/ui/LoadError';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { TickerLink } from '@/components/ui/TickerLink';
 import { MiniSparkline } from '@/components/ui/MiniSparkline';
 
 // ---------------------------------------------------------------------------
@@ -45,7 +45,6 @@ const LS_FILTER = 'holdings-filter';
 interface ColumnDef {
   key: SortKey;
   label: string;
-  shortLabel?: string;
   align: 'left' | 'right';
   /** Tailwind classes to hide on smaller breakpoints */
   hideClass?: string;
@@ -54,12 +53,12 @@ interface ColumnDef {
 
 const COLUMNS: ColumnDef[] = [
   { key: 'symbol', label: 'Symbol', align: 'left', sortable: true },
-  { key: 'equity', label: 'Weight', shortLabel: 'Weight', align: 'right', sortable: true },
-  { key: 'openPnlPercent', label: 'Total P/L %', shortLabel: 'P/L %', align: 'right', sortable: true },
+  { key: 'equity', label: 'Weight', align: 'right', sortable: true },
+  { key: 'openPnlPercent', label: 'Return', align: 'right', sortable: true },
   { key: 'quantity', label: 'Shares', align: 'right', hideClass: 'hidden sm:table-cell', sortable: true },
-  { key: 'averageBuyPrice', label: 'Avg Cost', align: 'right', hideClass: 'hidden md:table-cell', sortable: true },
+  { key: 'averageBuyPrice', label: 'Cost', align: 'right', hideClass: 'hidden md:table-cell', sortable: true },
   { key: 'currentPrice', label: 'Price', align: 'right', hideClass: 'hidden md:table-cell', sortable: true },
-  { key: 'dayChange', label: 'Today %', shortLabel: 'Today', align: 'right', hideClass: 'hidden lg:table-cell', sortable: true },
+  { key: 'dayChange', label: 'Today', align: 'right', hideClass: 'hidden xl:table-cell', sortable: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -79,7 +78,7 @@ function SortIcon({ column, sortKey, sortDir }: { column: SortKey; sortKey: Sort
 // Filter pills
 // ---------------------------------------------------------------------------
 
-const FILTER_OPTIONS: { value: AssetFilter; label: string }[] = [
+const FILTER_OPTIONS: readonly { value: AssetFilter; label: string }[] = [
   { value: 'all', label: 'All' },
   { value: 'equity', label: 'Stocks' },
   { value: 'etf', label: 'ETFs' },
@@ -90,8 +89,7 @@ const FILTER_OPTIONS: { value: AssetFilter; label: string }[] = [
 // ---------------------------------------------------------------------------
 
 export function HoldingsTable() {
-  const { data, error, isLoading, refresh } = usePortfolio();
-  const bucket = useBucket();
+  const { data, error, isLoading, isValidating, refresh } = usePortfolio();
   const { hideSizes } = usePrivacy();
   const { sparklinesMap } = useSparklines('1M');
 
@@ -182,217 +180,118 @@ export function HoldingsTable() {
     setVisibleCount(PAGE_SIZE);
   }, [filter]);
 
-  // -------------------------------------------------------------------------
-  // Loading state
-  // -------------------------------------------------------------------------
-  if (isLoading) {
+  const heading = (
+    <SectionHeading
+      title="Holdings"
+      meta={data ? sortedPositions.length : undefined}
+      action={<SegmentedControl label="Show" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />}
+      className="!mb-1 px-4 pt-4 sm:px-[18px] sm:pt-[18px]"
+    />
+  );
+
+  if (isLoading && !data) {
     return (
-      <CardSpotlight className="card animate-pulse">
-        <div className="px-4 py-3 border-b border-border">
-          <div className="h-5 w-32 bg-background-hover rounded" />
-        </div>
-        <div className="divide-y divide-border">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-14 px-4 py-3">
-              <div className="h-4 w-full bg-background-hover rounded" />
-            </div>
-          ))}
-        </div>
-      </CardSpotlight>
+      <Card pad={false}>
+        {heading}
+        <Skeleton.Rows rows={PAGE_SIZE + 1} height={56} className="px-4 sm:px-[18px]" />
+      </Card>
     );
   }
-
-  // -------------------------------------------------------------------------
-  // Error state
-  // -------------------------------------------------------------------------
-  if (error) {
+  if (error && !data) {
     return (
-      <CardSpotlight className="card p-5">
-        <p className="text-loss text-sm mb-2">Failed to load positions</p>
-        <p className="text-foreground-muted text-xs mb-3">{error.message}</p>
-        <button
-          onClick={refresh}
-          className="inline-flex items-center gap-1.5 text-xs text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
-        >
-          <ArrowPathIcon className="w-3 h-3" />
-          Retry
-        </button>
-      </CardSpotlight>
+      <Card pad={false}>
+        {heading}
+        <LoadError what="your holdings" onRetry={refresh} retrying={isValidating} />
+      </Card>
     );
   }
-
-  // -------------------------------------------------------------------------
-  // Empty state
-  // -------------------------------------------------------------------------
   if (!rows.length && filter === 'all') {
     return (
-      <CardSpotlight className="card p-5 text-center">
-        <p className="text-foreground-muted text-sm">No positions</p>
-      </CardSpotlight>
+      <Card pad={false}>
+        {heading}
+        <EmptyState title="No stocks or funds held" />
+      </Card>
     );
   }
 
-  // -------------------------------------------------------------------------
-  // Render
-  // -------------------------------------------------------------------------
+  const cell = 'px-3 py-1.5 last:pr-4 sm:last:pr-[18px]';
   return (
-    <CardSpotlight className="card overflow-hidden">
-      {/* Header: title + filter pills */}
-      <div className="px-4 py-3 border-b border-border">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-lg font-semibold">
-            Holdings
-            <span className="ml-1.5 text-xs font-normal text-foreground-muted">
-              ({sortedPositions.length})
-            </span>
-          </h2>
-          <div className="flex items-center gap-1">
-            {FILTER_OPTIONS.map(opt => (
-              <button
-                key={opt.value}
-                onClick={() => setFilter(opt.value)}
-                className={clsx(
-                  'px-2.5 py-1 min-h-[40px] sm:min-h-0 text-xs font-medium rounded-md',
-                  filter === opt.value
-                    ? 'bg-primary text-on-bright'
-                    : 'text-foreground-muted hover:text-foreground hover:bg-background-hover',
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Table */}
+    <Card pad={false} className="overflow-hidden">
+      {heading}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border">
-              {/* Sparkline column header — hidden on mobile */}
-              <th className="hidden sm:table-cell w-[72px]" />
-              {columns.map(col => (
-                <th
-                  key={col.key}
-                  scope="col"
-                  onClick={col.sortable ? () => handleSort(col.key) : undefined}
-                  className={clsx(
-                    'px-3 h-10 text-[11px] font-medium whitespace-nowrap',
-                    col.align === 'left' ? 'text-left' : 'text-right',
-                    col.hideClass,
-                    col.sortable && 'cursor-pointer select-none hover:text-foreground',
-                    effectiveSort.key === col.key
-                      ? 'text-primary bg-primary/5'
-                      : 'text-foreground-muted',
-                  )}
-                >
-                  {col.shortLabel ?? col.label}
-                  {col.sortable && (
-                    <SortIcon column={col.key} sortKey={effectiveSort.key} sortDir={effectiveSort.dir} />
-                  )}
-                </th>
-              ))}
+            <tr>
+              {columns.map((col) => {
+                const on = effectiveSort.key === col.key;
+                return (
+                  <th
+                    key={col.key}
+                    scope="col"
+                    aria-sort={on ? (effectiveSort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                    className={clsx('px-3 text-xs font-medium first:pl-4 last:pr-4 sm:first:pl-[18px] sm:last:pr-[18px]', col.align === 'left' ? 'text-left' : 'text-right', col.hideClass)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col.key)}
+                      className={clsx('inline-flex h-9 items-center whitespace-nowrap max-md:h-11', on ? 'text-cyan' : 'text-foreground-muted hover:text-foreground')}
+                    >
+                      {col.label}
+                      <SortIcon column={col.key} sortKey={effectiveSort.key} sortDir={effectiveSort.dir} />
+                    </button>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
-            {visiblePositions.map(row => (
-              <tr
-                key={row.symbol}
-                className="hover:bg-background-hover"
-              >
-                {/* Sparkline */}
-                <td className="hidden sm:table-cell px-2 py-2.5">
-                  <MiniSparkline
-                    data={sparklinesMap[row.symbol] ?? []}
-                    width={56}
-                    height={20}
-                  />
-                </td>
-
-                {/* Symbol + company + price on mobile */}
-                <td className="px-3 py-2.5">
-                  <Link
-                    href={stockHref(row.symbol, bucket)}
-                    className="block min-h-[40px] hover:text-primary"
-                  >
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono font-semibold text-sm">{row.symbol}</span>
-                      <AssetBadge assetType={row.assetType} />
-                      <span className="md:hidden text-[11px] text-foreground-muted font-mono tabular-nums">
-                        {row.priceText}
+          <tbody>
+            {visiblePositions.map((row) => (
+              <tr key={row.symbol} className="border-t border-line hover:bg-white/[0.04]">
+                {/* Ticker and name, with the month's line beside them */}
+                <td className="py-1.5 pl-4 pr-3 sm:pl-[18px]">
+                  <TickerLink symbol={row.symbol} className="flex min-h-[44px] items-center gap-3">
+                    <span className="min-w-0 sm:w-[120px]">
+                      <span className="flex items-baseline gap-1.5">
+                        <span className="font-mono text-sm font-semibold text-cyan">{row.symbol}</span>
+                        <AssetBadge assetType={row.assetType} />
                       </span>
-                    </div>
-                    {row.companyName && (
-                      <p className="text-[11px] text-foreground-muted truncate max-w-[140px]">
+                      <span className="block max-w-[130px] truncate text-xs text-foreground-muted">
                         {row.companyName}
-                      </p>
-                    )}
-                  </Link>
+                      </span>
+                    </span>
+                    <MiniSparkline data={sparklinesMap[row.symbol] ?? []} width={56} height={20} className="max-sm:hidden" />
+                  </TickerLink>
                 </td>
 
-                {/* Weight (% of portfolio) + shares on mobile */}
-                <td className="px-3 py-2.5 text-right">
-                  <div className="font-mono text-sm tabular-nums">
-                    {row.weightText}
-                  </div>
+                {/* Weight, with the share count under it on phones */}
+                <td className={clsx(cell, 'text-right')}>
+                  <span className="font-mono text-sm">{row.weightText}</span>
                   {showShares && row.quantityText !== null && (
-                    <div className="sm:hidden text-2xs text-foreground-muted font-mono tabular-nums mt-0.5">
-                      {row.quantityText} shares
-                    </div>
+                    <span className="block text-xs text-foreground-muted sm:hidden">{row.quantityText} shares</span>
                   )}
                 </td>
 
-                {/* P/L % + avg cost */}
-                <td className="px-3 py-2.5 text-right">
-                  <span
-                    className={clsx(
-                      'inline-block px-2 py-0.5 rounded text-xs font-mono font-medium tabular-nums',
-                      signTextClass(row.plSign),
-                      signBgClass(row.plSign),
-                    )}
-                  >
-                    {row.plText}
-                  </span>
-                  {row.avgCost !== null && (
-                    <div className="text-2xs text-foreground-muted font-mono tabular-nums mt-0.5">
-                      AVG {row.avgCostText}
-                    </div>
+                {/* Return, with price and cost under it where their columns are hidden */}
+                <td className={clsx(cell, 'text-right')}>
+                  <span className={clsx('font-mono text-sm', signTextClass(row.plSign))}>{row.plText}</span>
+                  {row.pricePending ? (
+                    <span className="block whitespace-nowrap text-xs text-foreground-muted">Price pending</span>
+                  ) : (
+                    <span className="block whitespace-nowrap font-mono text-xs text-foreground-muted md:hidden">{row.avgCostText} to {row.priceText}</span>
                   )}
                 </td>
 
-                {/* Quantity (hidden from guests and family — reveals position size) */}
-                {showShares && (
-                  <td className="hidden sm:table-cell px-3 py-2.5 text-right font-mono text-sm tabular-nums text-foreground-muted">
-                    {row.quantityText ?? '—'}
-                  </td>
-                )}
-
-                {/* Avg Cost */}
-                <td className="hidden md:table-cell px-3 py-2.5 text-right font-mono text-sm tabular-nums text-foreground-muted">
-                  {row.avgCostText}
-                </td>
-
-                {/* Price */}
-                <td className="hidden md:table-cell px-3 py-2.5 text-right font-mono text-sm tabular-nums">
-                  {row.priceText}
-                </td>
-
-                {/* Today's Change % */}
-                <td className={clsx(
-                  'hidden lg:table-cell px-3 py-2.5 text-right font-mono text-sm tabular-nums',
-                  signTextClass(row.daySign),
-                )}>
-                  {row.dayText}
-                </td>
+                {/* Share count: position size, so owner only */}
+                {showShares && <td className={clsx(cell, 'hidden text-right font-mono text-sm text-foreground-muted sm:table-cell')}>{row.quantityText ?? '—'}</td>}
+                <td className={clsx(cell, 'hidden text-right font-mono text-sm text-foreground-muted md:table-cell')}>{row.avgCostText}</td>
+                <td className={clsx(cell, 'hidden text-right font-mono text-sm md:table-cell')}>{row.priceText}</td>
+                <td className={clsx(cell, 'hidden text-right font-mono text-sm xl:table-cell', signTextClass(row.daySign))}>{row.dayText}</td>
               </tr>
             ))}
-
-            {/* Empty filter state */}
             {visiblePositions.length === 0 && (
               <tr>
-                <td colSpan={columns.length + 1} className="px-4 py-8 text-center text-sm text-foreground-muted">
-                  No {filter === 'etf' ? 'ETF' : filter} positions
+                <td colSpan={columns.length} className="px-4 py-8 text-center text-sm text-foreground-muted">
+                  No {filter === 'etf' ? 'ETFs' : 'stocks'} held
                 </td>
               </tr>
             )}
@@ -400,20 +299,14 @@ export function HoldingsTable() {
         </table>
       </div>
 
-      {/* Footer: Show more + count */}
-      <div className="px-4 py-2.5 border-t border-border flex items-center justify-between">
-        <p className="text-xs text-foreground-muted">
-          {visiblePositions.length} of {sortedPositions.length}
-        </p>
+      <div className="flex min-h-[52px] items-center justify-between border-t border-line px-4 text-[13px] text-foreground-muted sm:px-[18px]">
+        <span>{visiblePositions.length} of {sortedPositions.length}</span>
         {hasMore && (
-          <button
-            onClick={() => setVisibleCount(c => c + PAGE_SIZE)}
-            className="min-h-[40px] px-2 text-xs font-medium text-primary hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-primary rounded"
-          >
+          <button type="button" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} className="-mr-2 min-h-[44px] rounded-control px-2 font-medium text-cyan hover:underline">
             Show more
           </button>
         )}
       </div>
-    </CardSpotlight>
+    </Card>
   );
 }

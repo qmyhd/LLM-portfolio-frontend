@@ -19,10 +19,10 @@ export function useStockTrades(ticker: string, limit = 20) {
 /** Fetch recent enriched trades across all stocks (dashboard). */
 export function useRecentTrades(limit = 10) {
   const bucket = useBucket();
-  const { data, error, isLoading } = useSWR<EnrichedTradesResponse>(
+  const { data, error, isLoading, mutate } = useSWR<EnrichedTradesResponse>(
     withBucket(`/api/trades?limit=${limit}`, bucket),
     fetcher,
     { revalidateOnFocus: false, dedupingInterval: 30000 },
   );
-  return { data, error, isLoading };
+  return { data, error, isLoading, refresh: () => void mutate() };
 }
