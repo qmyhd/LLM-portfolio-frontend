@@ -103,7 +103,7 @@ export function RobinhoodPositionCard({ ticker }: RobinhoodPositionCardProps) {
         <p className={`text-2xl font-bold font-mono tabular-nums ${signTextClass(model.heroSign)}`}>
           {model.heroArrow ? `${model.heroArrow} ` : ''}{model.heroText}
         </p>
-        <p className="text-xs text-foreground-muted mt-0.5">Total return</p>
+        <p className="text-xs text-foreground-muted mt-0.5">{model.pricePending ? 'Price pending' : 'Total return'}</p>
       </div>
 
       {/* Stats grid (no $ totals; avg cost kept as a factual price).

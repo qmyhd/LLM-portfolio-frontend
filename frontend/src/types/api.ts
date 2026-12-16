@@ -18,11 +18,13 @@ export interface PortfolioSummary {
   totalEquity: number | null; // Equity-only (positions market value, no cash)
   totalCost: number | null;
   unrealizedPL: number | null;
-  unrealizedPLPercent: number;
+  unrealizedPLPercent: number | null; // null when nothing held has a price
   dayChange: number | null;
-  dayChangePercent: number;
+  dayChangePercent: number | null;
   cashBalance: number | null;
   positionsCount: number;
+  /** Holdings with no market price yet, left out of the returns. Absent on older backends. */
+  unpricedCount?: number;
   lastSync: string; // ISO timestamp (SnapTrade last sync)
   source: string; // Data source: 'snaptrade' | 'cache'
   buyingPower?: number | null; // From account_balances.buying_power
@@ -42,10 +44,12 @@ export interface Position {
   accountId: string | null;
   quantity: number | null;
   averageBuyPrice: number;
-  currentPrice: number;
+  /** null when there is no market price yet and the viewer may not see the stand-in. */
+  currentPrice: number | null;
   equity: number | null;
   openPnl: number | null;
-  openPnlPercent: number;
+  /** null when there is no market price yet (see `priceSource`). */
+  openPnlPercent: number | null;
   dayChange: number | null;
   dayChangePercent: number | null;
   rawSymbol: string | null;
@@ -55,6 +59,8 @@ export interface Position {
   assetType?: string; // 'equity' | 'etf' | 'crypto' | 'option'
   tvSymbol?: string; // TradingView widget symbol (e.g. "COINBASE:BTCUSD", "NASDAQ:AAPL")
   weekChangePct?: number | null;
+  /** Where the price came from. "avgcost" is no market price at all: show it as pending. */
+  priceSource?: 'databento' | 'snaptrade' | 'yfinance' | 'avgcost' | null;
 }
 
 // Recon mode debug metadata (only present when ?recon=1)
@@ -578,8 +584,10 @@ export interface ReturnSeriesPoint {
 export interface ReturnSeriesResponse {
   period: string;
   asOf: string;
-  periodReturnPct: number;
+  periodReturnPct: number | null; // null when there are no points
   points: ReturnSeriesPoint[];
+  /** Holdings left out of the curve because they had no price history. */
+  missing?: string[];
 }
 
 // Daily account-value series from nightly position_snapshots

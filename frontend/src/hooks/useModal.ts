@@ -4,9 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 
 let locks = 0;
 function lockScroll(): () => void {
-  if (locks++ === 0) document.documentElement.style.overflow = 'hidden';
+  const { style } = document.documentElement;
+  if (locks++ === 0) {
+    // Keep the scrollbar's space, so the page does not shift sideways.
+    if (window.innerWidth > document.documentElement.clientWidth) style.scrollbarGutter = 'stable';
+    style.overflow = 'hidden';
+  }
   return () => {
-    if (--locks === 0) document.documentElement.style.overflow = '';
+    if (--locks === 0) style.overflow = style.scrollbarGutter = '';
   };
 }
 

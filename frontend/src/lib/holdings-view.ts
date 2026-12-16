@@ -9,7 +9,7 @@
  */
 
 import type { Position, PortfolioSummary } from '@/types/api';
-import { COMPANY_NAMES, type UiPosition } from '@/lib/mappers';
+import { COMPANY_NAMES, isPricePending, type UiPosition } from '@/lib/mappers';
 import { formatNumber, formatPercent, formatPrice, formatQuantity } from '@/lib/format';
 import { isHidden, signOf } from '@/lib/guest-view';
 
@@ -82,6 +82,8 @@ export interface HoldingRow {
   dayShortText: string;
   avgCostText: string;
   priceText: string;
+  /** No market price yet: say "Price pending" beside the dashes. */
+  pricePending: boolean;
   /** null when the share count is hidden: render nothing. */
   quantityText: string | null;
 }
@@ -89,9 +91,11 @@ export interface HoldingRow {
 /** Row for the dashboard Holdings table / crypto table. Weight is `portfolioDiversity`. */
 export function toHoldingRow(p: Position): HoldingRow {
   const weightPct = num(p.portfolioDiversity);
-  const plPct = num(p.openPnlPercent);
-  const dayPct = num(p.dayChangePercent);
+  const pricePending = isPricePending(p);
+  const plPct = pricePending ? null : num(p.openPnlPercent);
+  const dayPct = pricePending ? null : num(p.dayChangePercent);
   const quantity = num(p.quantity);
+  const price = pricePending ? null : num(p.currentPrice);
   return {
     symbol: p.symbol,
     companyName: p.companyName || COMPANY_NAMES[p.symbol] || '',
@@ -102,7 +106,7 @@ export function toHoldingRow(p: Position): HoldingRow {
     plPct,
     dayPct,
     avgCost: num(p.averageBuyPrice),
-    price: num(p.currentPrice),
+    price,
     plSign: signOf(plPct),
     daySign: signOf(dayPct),
     weightText: guestWeightText(weightPct),
@@ -111,7 +115,8 @@ export function toHoldingRow(p: Position): HoldingRow {
     plShortText: shortPercentText(plPct),
     dayShortText: shortPercentText(dayPct),
     avgCostText: formatPrice(num(p.averageBuyPrice)),
-    priceText: formatPrice(num(p.currentPrice)),
+    priceText: formatPrice(price),
+    pricePending,
     quantityText: quantity === null ? null : formatQuantity(quantity),
   };
 }
@@ -143,16 +148,16 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
   const weightPct =
     mv !== null && total !== null ? (total > 0 ? (mv / total) * 100 : 0) : num(p.weightPct);
 
-  const plSign: Sign = isHidden(p.unrealizedPL)
+  const plSign: Sign = isHidden(p.unrealizedPL) || plPct === null
     ? signOf(plPct)
     : p.unrealizedPL >= 0 ? 'up' : 'down';
 
   const dayIsDash = (isHidden(p.dayChange) || p.dayChange === 0) && dayPct === 0;
-  const daySign: Sign = dayIsDash
+  const daySign: Sign = dayIsDash || dayPct === null
     ? 'flat'
     : isHidden(p.dayChange)
       ? signOf(dayPct)
-      : (dayPct ?? 0) >= 0 ? 'up' : 'down';
+      : dayPct >= 0 ? 'up' : 'down';
 
   const quantity = num(p.quantity);
   return {
@@ -175,6 +180,7 @@ export function uiPositionToRow(p: UiPosition, total: number | null): HoldingRow
     dayShortText: dayIsDash ? '—' : shortPercentText(dayPct),
     avgCostText: formatPrice(num(p.averageCost)),
     priceText: formatPrice(num(p.currentPrice)),
+    pricePending: p.pricePending,
     quantityText: quantity === null ? null : formatQuantity(quantity),
   };
 }

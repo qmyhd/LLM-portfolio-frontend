@@ -52,10 +52,13 @@
   }
 
   /* Each section of the site has its own sky (see lib/sections.ts). */
+  /* Set on <html> too, whose colour shows behind the scrollbar. */
+  html:has([data-sky='dusk']),
   [data-sky='dusk'] {
     --c-base: 58 66 158;
     --c-overlay: 30 34 98;
   }
+  html:has([data-sky='night']),
   [data-sky='night'] {
     --c-base: 46 40 108;
     --c-overlay: 29 26 84;
@@ -99,7 +102,6 @@
   html {
     @apply bg-background font-sans text-foreground antialiased;
     overflow-x: clip;
-    scrollbar-gutter: stable;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }

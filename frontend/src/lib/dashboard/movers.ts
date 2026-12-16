@@ -1,6 +1,6 @@
 import type { Position } from '@/types/api';
 import type { MoverItem, MoversResponse } from '@/types/ideas';
-import { COMPANY_NAMES } from '@/lib/mappers';
+import { COMPANY_NAMES, isPricePending } from '@/lib/mappers';
 
 const num = (v: number | null | undefined): number | null => (v == null || !Number.isFinite(v) ? null : v);
 /** Biggest move first whatever its direction; unknown last. */
@@ -9,7 +9,7 @@ const byMove = (a: number | null, b: number | null) => (b === null ? -1 : Math.a
 /** Holdings for the ticker strip: the day's biggest moves, then by weight when nothing has moved. */
 export function stripItems(positions: Position[], limit = 14): Position[] {
   return positions
-    .filter((p) => p.currentPrice > 0)
+    .filter((p) => !isPricePending(p) && (p.currentPrice ?? 0) > 0)
     .sort((a, b) => byMove(num(a.dayChangePercent), num(b.dayChangePercent)) || (b.portfolioDiversity ?? 0) - (a.portfolioDiversity ?? 0))
     .slice(0, limit);
 }
@@ -22,6 +22,7 @@ export interface MoverRow {
   assetType?: string;
   price: number | null;
   pct: number | null;
+  pricePending: boolean;
   /** 0 to 100: this move against the biggest one in the list. */
   bar: number;
 }
@@ -33,8 +34,9 @@ export function moverRows(positions: Position[], window: MoveWindow): MoverRow[]
     symbol: p.symbol,
     name: p.companyName || COMPANY_NAMES[p.symbol] || '',
     assetType: p.assetType,
-    price: num(p.currentPrice),
-    pct: pctOf(p),
+    price: isPricePending(p) ? null : num(p.currentPrice),
+    pct: isPricePending(p) ? null : pctOf(p),
+    pricePending: isPricePending(p),
   }));
   const max = Math.max(...rows.map((r) => Math.abs(r.pct ?? 0)), 0);
   return rows.sort((a, b) => byMove(a.pct, b.pct)).map((r) => ({ ...r, bar: max > 0 ? (Math.abs(r.pct ?? 0) / max) * 100 : 0 }));

@@ -53,6 +53,11 @@ describe('movers', () => {
     expect(rows.map((r) => Math.round(r.bar))).toEqual([100, 60, 20, 0]);
     expect(rows[3].pct).toBeNull();
   });
+  it('a pending price is a dash, not a zero, and stays out of the strip', () => {
+    const p = [pos('A', 1), pos('BTC', null, { priceSource: 'avgcost', openPnlPercent: null }), pos('SOL', null, { currentPrice: null })];
+    for (const r of moverRows(p, 'open').filter((r) => r.symbol !== 'A')) expect(r).toMatchObject({ pricePending: true, price: null, pct: null });
+    expect(stripItems(p).map((x) => x.symbol)).toEqual(['A']);
+  });
   it('a flat day draws no bars', () => expect(moverRows([pos('A', 0)], 'day')[0].bar).toBe(0));
   it('does not reorder the cached positions', () => {
     stripItems(list);

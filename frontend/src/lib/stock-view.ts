@@ -11,6 +11,7 @@ import type { ChartOrder, Position, StockProfileCurrent } from '@/types/api';
 import { formatNumber, formatPercent, formatPrice, formatQuantity } from '@/lib/format';
 import { isHidden, signOf } from '@/lib/guest-view';
 import { guestWeightText, type Sign } from '@/lib/holdings-view';
+import { isPricePending } from '@/lib/mappers';
 
 /** A finite number, or null when hidden, missing or not finite. */
 function num(v: number | null | undefined): number | null {
@@ -60,6 +61,8 @@ export interface PositionCardModel {
   weightKnown: boolean;
   /** Per-account lines. Empty unless an owner holds the ticker in several accounts. */
   accounts: { name: string; sharesText: string }[];
+  /** No market price yet: returns are dashes and the card says so. */
+  pricePending: boolean;
 }
 
 /** Arrow for a sign: flat (zero, hidden or unknown) has none, matching its muted colour. */
@@ -79,6 +82,7 @@ const EMPTY: PositionCardModel = {
   weightText: '—',
   weightKnown: false,
   accounts: [],
+  pricePending: false,
 };
 
 /** True when every row carries the dollar and share fields the owner's math needs. */
@@ -97,12 +101,15 @@ function ownerModel(
   const totalValue = positions.reduce((s, p) => s + (p.equity as number), 0);
   const totalCost = positions.reduce((s, p) => s + (p.quantity as number) * p.averageBuyPrice, 0);
   const weightedAvgCost = totalShares > 0 ? totalCost / totalShares : null;
-  const unrealizedPL = totalValue - totalCost;
-  const unrealizedPLPct = totalCost > 0 ? (unrealizedPL / totalCost) * 100 : 0;
+  // Without a market price the equity is only the cost again, and the
+  // difference would read as a true 0%.
+  const pricePending = positions.some(isPricePending);
+  const unrealizedPL = pricePending ? null : totalValue - totalCost;
+  const unrealizedPLPct = unrealizedPL === null ? null : totalCost > 0 ? (unrealizedPL / totalCost) * 100 : 0;
 
   // Day change pct, weighted by equity.
   let dayPct: number | null = null;
-  const withDay = positions.filter((p) => p.dayChangePercent != null);
+  const withDay = pricePending ? [] : positions.filter((p) => p.dayChangePercent != null);
   if (withDay.length > 0) {
     const weightedSum = withDay.reduce((s, p) => s + (p.dayChangePercent ?? 0) * (p.equity as number), 0);
     const totalEq = withDay.reduce((s, p) => s + (p.equity as number), 0);
@@ -130,6 +137,7 @@ function ownerModel(
             name: p.accountId ?? 'Account',
             sharesText: formatQuantity(p.quantity),
           })),
+    pricePending,
   };
 }
 
@@ -140,8 +148,9 @@ function ownerModel(
  */
 function hiddenModel(positions: Position[], profile: CardProfile | null | undefined): PositionCardModel {
   const row: Position | undefined = positions[0];
-  const retPct = num(profile?.unrealizedPnlPct) ?? num(row?.openPnlPercent);
-  const dayPct = num(row?.dayChangePercent);
+  const pricePending = row !== undefined && isPricePending(row);
+  const retPct = pricePending ? null : num(profile?.unrealizedPnlPct) ?? num(row?.openPnlPercent);
+  const dayPct = pricePending ? null : num(row?.dayChangePercent);
   const avgCost = num(profile?.avgBuyPrice) ?? num(row?.averageBuyPrice);
   const weightPct = num(profile?.positionWeightPct) ?? num(row?.portfolioDiversity);
 
@@ -157,6 +166,7 @@ function hiddenModel(positions: Position[], profile: CardProfile | null | undefi
     weightText: guestWeightText(weightPct),
     weightKnown: weightPct !== null,
     accounts: [],
+    pricePending,
   };
 }
 

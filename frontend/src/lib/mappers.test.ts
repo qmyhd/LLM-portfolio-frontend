@@ -79,3 +79,13 @@ describe("toUiOrder", () => {
     expect(ui.totalValue).toBe(200);
   });
 });
+
+describe("toUiPosition never turns unknown into zero", () => {
+  const base = { symbol: "A", accountId: null, quantity: null, averageBuyPrice: 10, equity: null, openPnl: null, dayChange: null, rawSymbol: null };
+  it("keeps a missing return and day change null even with a price", () => {
+    expect(toUiPosition({ ...base, currentPrice: 12, openPnlPercent: null, dayChangePercent: null })).toMatchObject({ currentPrice: 12, unrealizedPLPercent: null, dayChangePercent: null, pricePending: false });
+  });
+  it("keeps a real zero", () => {
+    expect(toUiPosition({ ...base, currentPrice: 12, openPnlPercent: 0, dayChangePercent: 0 })).toMatchObject({ unrealizedPLPercent: 0, dayChangePercent: 0 });
+  });
+});

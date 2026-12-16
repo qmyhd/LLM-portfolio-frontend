@@ -476,3 +476,23 @@ describe("stacked-line returns", () => {
     expect(shortPercentText(null)).toBe("—");
   });
 });
+
+describe("a holding with no market price yet", () => {
+  const pending = { priceSource: "avgcost" as const, openPnl: null, openPnlPercent: null, dayChange: null, dayChangePercent: null };
+  it.each([
+    ["owner", pos(pending)],
+    ["guest", guest({ ...pending, currentPrice: null })],
+    ["a server still sending zeros", pos({ ...pending, openPnlPercent: 0, dayChangePercent: 0 })],
+  ])("%s: dashes and a pending flag, never a zero", (_who, p) => {
+    for (const row of [toHoldingRow(p), uiPositionToRow(toUiPosition(p), 2000)]) {
+      expect(row.pricePending).toBe(true);
+      expect([row.priceText, row.plText, row.dayText]).toEqual(["—", "—", "—"]);
+      expect([row.plSign, row.daySign]).toEqual(["flat", "flat"]);
+      expect(allText(row)).not.toMatch(BAD);
+    }
+  });
+  it("is off for the current backend, which sends no priceSource", () => {
+    expect(toHoldingRow(pos()).pricePending).toBe(false);
+    expect(toUiPosition(pos()).pricePending).toBe(false);
+  });
+});

@@ -417,3 +417,20 @@ describe("positionCardModel, null cost or shares never print as zero", () => {
     expect(m.sharesText).toBe("—");
   });
 });
+
+describe("positionCardModel, no market price yet", () => {
+  const none = { priceSource: "avgcost" as const, currentPrice: 100, equity: 1000, openPnl: null, openPnlPercent: null, dayChange: null, dayChangePercent: null };
+  it("an owner sees dashes, not the 0% that equity minus cost works out to", () => {
+    const m = positionCardModel({ positions: [pos(none)], totalEquity: 10_000, profile: heldProfile });
+    expect(m).toMatchObject({ pricePending: true, heroText: "—", heroArrow: "", heroSign: "flat", todayText: "—" });
+    expect([m.sharesText, m.avgCostText]).toEqual(["10", "$100.00"]);
+  });
+  it("a guest sees the same, whatever the profile says", () => {
+    const m = positionCardModel({ positions: [hiddenPos({ ...none, currentPrice: null, equity: null })], totalEquity: null, profile: { ...heldProfile, unrealizedPnlPct: 0 } });
+    expect(m).toMatchObject({ pricePending: true, heroText: "—", todayText: "—" });
+  });
+  it("a real price, and a backend without priceSource, are unchanged", () => {
+    expect(positionCardModel({ positions: [pos({ priceSource: "snaptrade" })], totalEquity: 10_000 })).toMatchObject({ pricePending: false, heroText: "+10.00%" });
+    expect(positionCardModel({ positions: [pos()], totalEquity: 10_000 })).toMatchObject({ pricePending: false, heroText: "+10.00%" });
+  });
+});

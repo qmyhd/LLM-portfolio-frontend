@@ -57,13 +57,15 @@ export interface UiPosition {
   companyName: string;
   quantity: number | null;
   averageCost: number;
-  currentPrice: number;
+  currentPrice: number | null; // null while the price is pending
   marketValue: number | null;
   totalCost: number | null;
   unrealizedPL: number | null;
-  unrealizedPLPercent: number;
+  unrealizedPLPercent: number | null;
   dayChange: number | null;
-  dayChangePercent: number;
+  dayChangePercent: number | null;
+  /** No market price yet: show a dash and "Price pending", never a zero. */
+  pricePending: boolean;
   weightPct: number | null; // share of the portfolio (portfolioDiversity)
   sector: string;
   assetType: string;
@@ -95,6 +97,15 @@ export interface UiOrder {
 // ---------------------------------------------------------------------------
 
 /**
+ * True when a holding has no market price yet: the server fell back to the
+ * average cost, or sent no price. A price, return or day change shown for it
+ * would be made up. Older backends send no `priceSource` and are never pending.
+ */
+export function isPricePending(p: Pick<ApiPosition, 'currentPrice' | 'priceSource'>): boolean {
+  return p.priceSource === 'avgcost' || p.currentPrice == null;
+}
+
+/**
  * Map a backend Position to the UI display model.
  *
  * Renames:
@@ -113,19 +124,21 @@ export interface UiOrder {
 export function toUiPosition(api: ApiPosition): UiPosition {
   const averageCost = api.averageBuyPrice ?? 0;
   const quantity = api.quantity ?? null;
+  const pending = isPricePending(api);
 
   return {
     symbol: api.symbol,
     companyName: api.companyName || COMPANY_NAMES[api.symbol] || '',
     quantity,
     averageCost,
-    currentPrice: api.currentPrice ?? 0,
+    currentPrice: pending ? null : api.currentPrice,
     marketValue: api.equity ?? null,
     totalCost: quantity === null ? null : quantity * averageCost,
     unrealizedPL: api.openPnl ?? null,
-    unrealizedPLPercent: api.openPnlPercent ?? 0,
+    unrealizedPLPercent: pending ? null : api.openPnlPercent ?? null,
     dayChange: api.dayChange ?? null,
-    dayChangePercent: api.dayChangePercent ?? 0,
+    dayChangePercent: pending ? null : api.dayChangePercent ?? null,
+    pricePending: pending,
     weightPct: api.portfolioDiversity ?? null,
     sector: '',
     assetType: api.assetType ?? 'equity',
