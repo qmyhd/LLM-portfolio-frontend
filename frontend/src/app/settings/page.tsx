@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useSession } from 'next-auth/react';
 import { Page } from '@/components/layout/Page';
 import {

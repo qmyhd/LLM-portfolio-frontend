@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { signOut, useSession } from 'next-auth/react';
-import { LiquidGradientBackground } from '@/components/ui/LiquidGradientBackground';
+import { LiveBackdrop } from '@/components/ui/LiveBackdrop';
 import { checkAgain, signedInLabel } from '@/lib/check-again';
 
 /**
@@ -15,11 +15,7 @@ import { checkAgain, signedInLabel } from '@/lib/check-again';
 const MESSAGE_STILL_PENDING = 'Not approved yet. Try again later.';
 const MESSAGE_FAILED = "Couldn't check right now. Try again in a moment.";
 
-const buttonBase =
-  'w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl font-semibold ' +
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5865f2] ' +
-  'focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0e1a] ' +
-  'aria-disabled:opacity-60 aria-disabled:cursor-not-allowed motion-reduce:transition-none';
+const BUTTON = 'min-h-[44px] w-full sm:w-auto aria-disabled:cursor-not-allowed aria-disabled:opacity-60';
 
 export default function PendingPage() {
   const { data: session, update } = useSession();
@@ -44,31 +40,13 @@ export default function PendingPage() {
   }
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#0a0e1a]">
-      <LiquidGradientBackground />
+    <main className="relative flex min-h-[100dvh] items-center justify-center px-4 py-10">
+      <LiveBackdrop />
+      <div className="relative w-full max-w-md space-y-6">
+          <p className="text-center font-serif text-5xl" aria-hidden="true">QQQ</p>
 
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-6">
-          <div className="text-center">
-            <p
-              className="text-5xl font-black"
-              aria-hidden="true"
-              style={{
-                fontFamily: "'DM Serif Display', Georgia, serif",
-                background: 'linear-gradient(135deg, #5865f2, #9333ea)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                filter: 'drop-shadow(0 0 24px rgba(88,101,242,0.5))',
-              }}
-            >
-              QQQ
-            </p>
-          </div>
-
-          <div className="bg-white/[0.04] backdrop-blur-xl rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5 border border-white/[0.08]">
-            <h1 className="text-xl sm:text-2xl font-semibold text-white text-center">
-              Waiting for approval
-            </h1>
+          <div className="card space-y-5 p-6 sm:p-8">
+            <h1 className="text-center text-xl font-semibold sm:text-2xl">Waiting for approval</h1>
 
             <p className="text-foreground text-base leading-relaxed text-center">
               Thanks for signing in. This is a private site, and the owner approves each
@@ -94,21 +72,19 @@ export default function PendingPage() {
                 type="button"
                 onClick={onCheckAgain}
                 aria-disabled={checking}
-                className={`${buttonBase} text-white shadow-lg`}
-                style={{ background: 'linear-gradient(135deg, #5865f2, #9333ea)' }}
+                className={`btn-primary ${BUTTON}`}
               >
                 {checking ? 'Checking…' : 'Check again'}
               </button>
               <button
                 type="button"
                 onClick={() => signOut({ callbackUrl: '/login' })}
-                className={`${buttonBase} bg-white/10 hover:bg-white/15 ring-1 ring-white/20 text-white font-medium`}
+                className={`btn-secondary ${BUTTON}`}
               >
                 Sign out
               </button>
             </div>
           </div>
-        </div>
       </div>
     </main>
   );

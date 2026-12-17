@@ -11,7 +11,7 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Schibsted_Grotesk } from 'next/font/google';
 import { usePrivacy } from '@/hooks/usePrivacy';
@@ -28,7 +28,7 @@ const schibsted = Schibsted_Grotesk({ subsets: ['latin'], weight: ['400', '500',
 
 export function StoryRoot({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${schibsted.className} story-root min-h-full bg-story-bg text-[15px] leading-normal text-story-ink antialiased`}>
+    <div className={`${schibsted.className} story-root min-h-full text-[15px] leading-normal text-story-ink antialiased`}>
       <div className="mx-auto max-w-[1240px] px-4 pb-12 pt-4 sm:px-6 sm:pb-16 sm:pt-5">{children}</div>
     </div>
   );

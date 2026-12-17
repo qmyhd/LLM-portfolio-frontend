@@ -6,16 +6,12 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Suspense } from 'react';
 import { UserIcon, LockClosedIcon } from '@heroicons/react/24/outline';
 import { QQQLoader } from '@/components/ui/QQQLoader';
-import { LiquidGradientBackground } from '@/components/ui/LiquidGradientBackground';
+import { LiveBackdrop } from '@/components/ui/LiveBackdrop';
 import { buildCredentials, loginErrorMessage } from '@/lib/login-form';
 
 /**
- * SigninIntro — Login page with animated liquid gradient background
- * and glassmorphism sign-in card.
- *
- * The QQQ intro splash animation was moved to <QQQSplash /> (root layout)
- * so it plays on every hard load. This component now renders only the
- * sign-in form over the liquid gradient.
+ * The sign-in page. The form paints at once; the moving background joins
+ * later, on machines that can spare it.
  */
 
 function SigninIntroContent() {
@@ -41,37 +37,17 @@ function SigninIntroContent() {
   }, [status, session]);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#0a0e1a]">
-      {/* Liquid gradient background (Three.js shader) */}
-      <LiquidGradientBackground />
-
-      {/* Sign-in form */}
-      <div className="absolute inset-0 z-10 flex items-center justify-center">
-        <div className="relative z-10 max-w-md w-full mx-4 space-y-6">
-          {/* Logo/Title — Stage 1: immediate */}
-          <div className="text-center opacity-0 animate-[fadeSlideUp_0.6s_ease-out_forwards]">
-            <h1
-              className="text-6xl font-black mb-3"
-              style={{
-                fontFamily: "'DM Serif Display', Georgia, serif",
-                background: 'linear-gradient(135deg, #5865f2, #9333ea)',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                filter: 'drop-shadow(0 0 24px rgba(88,101,242,0.5))',
-              }}
-            >
-              QQQ
-            </h1>
-          </div>
-
-          {/* Subtitle — Stage 2: 400ms delay */}
-          <div className="text-center opacity-0 animate-[fadeSlideUp_0.5s_ease-out_0.4s_forwards]">
-            <p className="text-foreground-muted text-lg">LLM Portfolio</p>
+    <main className="relative flex min-h-[100dvh] items-center justify-center px-4 py-10">
+      <LiveBackdrop />
+      <div className="relative w-full max-w-md space-y-6">
+          <div className="text-center">
+            <p className="font-serif text-6xl" aria-hidden="true">QQQ</p>
+            <p className="mt-1 text-foreground-muted">LLM Journal</p>
           </div>
 
           {/* Error Messages */}
           {error && (
-            <div className="bg-red-900/30 backdrop-blur-sm border border-red-500/30 rounded-xl p-4 text-red-200 text-center">
+            <div role="alert" className="card tint-down p-4 text-center">
               {error === 'AccessDenied' ? (
                 <>
                   <p className="font-semibold">Access Denied</p>
@@ -87,12 +63,11 @@ function SigninIntroContent() {
             </div>
           )}
 
-          {/* Sign In Card — Glassmorphism — Stage 3: 800ms delay */}
-          <div className="bg-white/[0.04] backdrop-blur-xl rounded-2xl shadow-2xl p-8 space-y-5 border border-white/[0.08] opacity-0 animate-[fadeSlideUp_0.6s_ease-out_0.8s_forwards]">
+          <div className="card space-y-5 p-6 sm:p-8">
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-white">
+              <h1 className="text-xl font-semibold">
                 Sign in to continue
-              </h2>
+              </h1>
             </div>
 
             {/* Credentials Form */}
@@ -122,7 +97,7 @@ function SigninIntroContent() {
             >
               {/* Username */}
               <div className="relative">
-                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-500" />
+                <UserIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-foreground-subtle" />
                 <input
                   type="text"
                   placeholder="Username"
@@ -134,13 +109,13 @@ function SigninIntroContent() {
                   autoComplete="username"
                   autoFocus
                   aria-label="Username"
-                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50"
+                  className="input h-12 !pl-11 pr-4"
                 />
               </div>
 
               {/* Password */}
               <div className="relative">
-                <LockClosedIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-500" />
+                <LockClosedIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-foreground-subtle" />
                 <input
                   type="password"
                   placeholder="Password"
@@ -151,7 +126,7 @@ function SigninIntroContent() {
                   }}
                   autoComplete="current-password"
                   aria-label="Password"
-                  className="w-full pl-11 pr-4 py-3 bg-white/[0.06] border border-white/[0.1] rounded-xl text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-[#5865f2]/50 focus:border-[#5865f2]/50"
+                  className="input h-12 !pl-11 pr-4"
                 />
               </div>
 
@@ -164,10 +139,7 @@ function SigninIntroContent() {
               <button
                 type="submit"
                 disabled={isSubmitting || !username.trim() || !password}
-                className="w-full py-3 rounded-xl font-semibold text-white shadow-lg hover:shadow-xl hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 disabled:cursor-not-allowed"
-                style={{
-                  background: 'linear-gradient(135deg, #5865f2, #9333ea)',
-                }}
+                className="btn-primary h-12 w-full"
               >
                 {isSubmitting ? (
                   <span className="flex items-center justify-center gap-2">
@@ -201,14 +173,14 @@ function SigninIntroContent() {
             {/* Divider */}
             <div className="relative flex items-center my-1">
               <div className="flex-1 border-t border-white/20" />
-              <span className="px-3 text-xs text-white/50">or continue with</span>
+              <span className="px-3 text-xs text-foreground-muted">or continue with</span>
               <div className="flex-1 border-t border-white/20" />
             </div>
 
             {/* Google Sign In Button */}
             <button
               onClick={() => signIn('google', { callbackUrl })}
-              className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-white/10 hover:bg-white/15 ring-1 ring-white/20 text-white font-medium rounded-xl hover:scale-[1.02]"
+              className="btn-secondary h-12 w-full gap-3"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
@@ -230,7 +202,7 @@ function SigninIntroContent() {
               </svg>
               <span>Continue with Google</span>
             </button>
-            <p className="text-center text-xs text-white/50">
+            <p className="text-center text-xs text-foreground-muted">
               New here? Sign in with Google, then the owner approves your account.
             </p>
           </div>
@@ -238,9 +210,8 @@ function SigninIntroContent() {
           <p className="text-center text-gray-600 text-xs">
             LLM Portfolio &copy; {new Date().getFullYear()}
           </p>
-        </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -248,7 +219,7 @@ export default function SigninIntro() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#0a0e1a]">
+        <div className="flex min-h-[100dvh] items-center justify-center">
           <QQQLoader size="md" />
         </div>
       }

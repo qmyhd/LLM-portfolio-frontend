@@ -1,7 +1,7 @@
 'use client';
 
 import { clsx } from 'clsx';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { formatMoney, formatPrice, formatDate, formatPercent } from '@/lib/format';
 import { isHidden } from '@/lib/guest-view';
 import { tradeLine, tradeTone } from '@/lib/trade-text';

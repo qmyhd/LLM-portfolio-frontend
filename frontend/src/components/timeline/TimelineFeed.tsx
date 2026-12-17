@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import { useTimeline } from '@/hooks/useTimeline';
 import { stockHref } from '@/lib/bucket';
 import { normalizeTicker } from '@/lib/ticker';

@@ -20,6 +20,9 @@ import { usePrivacy } from '@/hooks/usePrivacy';
 
 const fetcher = apiFetcher;
 
+/** One array for every "nothing yet", so effects that depend on a list do not rerun each render. */
+const NONE: never[] = [];
+
 const swrConfig = { revalidateOnFocus: false, dedupingInterval: 30000 } as const;
 
 export function usePeople(opts?: { status?: string; category?: string; tier?: string }) {
@@ -38,7 +41,7 @@ export function usePeople(opts?: { status?: string; category?: string; tier?: st
     swrConfig,
   );
 
-  return { people: data?.people ?? [], error, isLoading, refresh: () => mutate() };
+  return { people: data?.people ?? NONE, error, isLoading, refresh: () => mutate() };
 }
 
 export function usePerson(id: number | null) {
@@ -60,7 +63,7 @@ export function usePersonRevisions(id: number | null) {
     swrConfig,
   );
 
-  return { revisions: data?.revisions ?? [], error, isLoading, refresh: () => mutate() };
+  return { revisions: data?.revisions ?? NONE, error, isLoading, refresh: () => mutate() };
 }
 
 export function useUnmatchedIdentities() {
@@ -71,7 +74,7 @@ export function useUnmatchedIdentities() {
     swrConfig,
   );
 
-  return { unmatched: data?.unmatched ?? [], error, isLoading, refresh: () => mutate() };
+  return { unmatched: data?.unmatched ?? NONE, error, isLoading, refresh: () => mutate() };
 }
 
 export function useCredibilityCategories() {
@@ -81,7 +84,7 @@ export function useCredibilityCategories() {
     swrConfig,
   );
 
-  return { categories: data?.categories ?? [], error, isLoading, refresh: () => mutate() };
+  return { categories: data?.categories ?? NONE, error, isLoading, refresh: () => mutate() };
 }
 
 export function useTierMultipliers() {

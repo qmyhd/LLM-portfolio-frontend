@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import useSWR from 'swr';
-import Link from 'next/link';
+import { AppLink as Link } from '@/components/ui/AppLink';
 import {
   ArrowUpIcon,
   ArrowDownIcon,
