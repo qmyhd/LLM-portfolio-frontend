@@ -95,6 +95,9 @@ export function errorResponse(message: string, status: number = 500) {
  *
  * The role is asked of the backend on every call (cached 30 s), never taken
  * from the sign-in cookie, so a revoked user loses access within seconds.
+ * If the backend can't answer, freshRole reuses the last role the backend
+ * itself confirmed, for up to 2 minutes (never a higher one); after that it
+ * throws and this returns 503.
  * The returned session carries that fresh role in `session.user.role`.
  *
  * @throws Response 401 when signed out or the session has no user id, 403 when
@@ -122,9 +125,11 @@ export async function requireRole(min: AppRole) {
   }
 
   if (!hasRole(role, min)) {
+    // Same text the middleware gives a pending cookie: the browser matches it
+    // to send a revoked user to /pending.
     throw errorResponse(
       role === "pending"
-        ? "This account has no access yet - ask the owner"
+        ? "This account is waiting for approval"
         : `This action requires the ${min} role`,
       403
     );

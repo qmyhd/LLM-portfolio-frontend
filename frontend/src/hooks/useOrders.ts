@@ -8,6 +8,7 @@
 import useSWR from 'swr';
 import { useBucket } from '@/contexts/BucketContext';
 import type { OrdersResponse } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
 interface UseOrdersOptions {
   /** Max number of orders to fetch. Default: 50 */
@@ -20,14 +21,7 @@ interface UseOrdersOptions {
   includeDrip?: boolean;
 }
 
-const fetcher = async (url: string): Promise<OrdersResponse> => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Failed to fetch orders (${res.status})`);
-  }
-  return res.json();
-};
+const fetcher = createFetcher({ fallback: 'Failed to fetch orders' }) as (url: string) => Promise<OrdersResponse>;
 
 /**
  * Hook to fetch orders with optional filtering.

@@ -7,20 +7,9 @@
 import useSWR from 'swr';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { SparklineResponse } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<SparklineResponse> => {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail
-        ? `Sparklines error: ${detail}`
-        : `Failed to fetch sparklines (${response.status})`,
-    );
-  }
-  return response.json();
-};
+const fetcher = createFetcher({ prefix: 'Sparklines error', fallback: 'Failed to fetch sparklines' }) as (url: string) => Promise<SparklineResponse>;
 
 export function useSparklines(period: '1W' | '1M' | '3M' = '1M') {
   const bucket = useBucket();

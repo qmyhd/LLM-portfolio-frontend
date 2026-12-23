@@ -11,15 +11,16 @@ import useSWR from 'swr';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { BucketName } from '@/lib/bucket';
 import type { ThesisProfile } from '@/types/api';
+import { ApiError, createFetcher } from '@/lib/api-fetcher';
 
+const baseFetcher = createFetcher({ fallback: 'Failed to fetch profile' });
 const fetcher = async (url: string): Promise<ThesisProfile | null> => {
-  const res = await fetch(url);
-  if (res.status === 404) return null; // no profile yet
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Failed to fetch profile (${res.status})`);
+  try {
+    return await baseFetcher<ThesisProfile>(url);
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null; // no profile yet
+    throw e;
   }
-  return res.json();
 };
 
 export function useThesisProfile(

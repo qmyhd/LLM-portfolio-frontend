@@ -15,15 +15,10 @@ import type {
   UnmatchedIdentity,
   CredibilityCategory,
 } from '@/types/credibility';
+import { apiFetcher } from '@/lib/api-fetcher';
+import { usePrivacy } from '@/hooks/usePrivacy';
 
-const fetcher = async <T>(url: string): Promise<T> => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Request failed (${res.status})`);
-  }
-  return res.json();
-};
+const fetcher = apiFetcher;
 
 const swrConfig = { revalidateOnFocus: false, dedupingInterval: 30000 } as const;
 
@@ -33,7 +28,9 @@ export function usePeople(opts?: { status?: string; category?: string; tier?: st
   if (opts?.category) qs.set('category', opts.category);
   if (opts?.tier) qs.set('tier', opts.tier);
   const s = qs.toString();
-  const url = `/api/people${s ? `?${s}` : ''}`;
+  // Owner only: a null key means no fetch (guests would get a 403).
+  const { isOwner } = usePrivacy();
+  const url = isOwner ? `/api/people${s ? `?${s}` : ''}` : null;
 
   const { data, error, isLoading, mutate } = useSWR<{ people: PersonListItem[] }>(
     url,
@@ -45,7 +42,8 @@ export function usePeople(opts?: { status?: string; category?: string; tier?: st
 }
 
 export function usePerson(id: number | null) {
-  const url = id != null ? `/api/people/${id}` : null;
+  const { isOwner } = usePrivacy();
+  const url = isOwner && id != null ? `/api/people/${id}` : null;
 
   const { data, error, isLoading, mutate } = useSWR<PersonDetail>(url, fetcher, swrConfig);
 
@@ -53,7 +51,8 @@ export function usePerson(id: number | null) {
 }
 
 export function usePersonRevisions(id: number | null) {
-  const url = id != null ? `/api/people/${id}/revisions` : null;
+  const { isOwner } = usePrivacy();
+  const url = isOwner && id != null ? `/api/people/${id}/revisions` : null;
 
   const { data, error, isLoading, mutate } = useSWR<{ id: number; revisions: PersonRevision[] }>(
     url,
@@ -65,8 +64,9 @@ export function usePersonRevisions(id: number | null) {
 }
 
 export function useUnmatchedIdentities() {
+  const { isOwner } = usePrivacy();
   const { data, error, isLoading, mutate } = useSWR<{ unmatched: UnmatchedIdentity[] }>(
-    '/api/identities/unmatched',
+    isOwner ? '/api/identities/unmatched' : null,
     fetcher,
     swrConfig,
   );

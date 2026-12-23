@@ -9,11 +9,7 @@
  * api.ts types directly and do NOT need these mappers.
  */
 
-import type {
-  Position as ApiPosition,
-  Order as ApiOrder,
-  StockProfileCurrent,
-} from '@/types/api';
+import type { Position as ApiPosition, Order as ApiOrder } from '@/types/api';
 
 // ---------------------------------------------------------------------------
 // Client-side company name fallback until backend provides names for all tickers
@@ -52,19 +48,23 @@ export const COMPANY_NAMES: Record<string, string> = {
 /**
  * Position display model used by /positions page.
  * Field names are human-friendly (averageCost, marketValue, etc.).
+ *
+ * quantity, marketValue, totalCost, unrealizedPL and dayChange are null when
+ * the backend hid them (non-owner). null is hidden; 0 is a real zero.
  */
 export interface UiPosition {
   symbol: string;
   companyName: string;
-  quantity: number;
+  quantity: number | null;
   averageCost: number;
   currentPrice: number;
-  marketValue: number;
-  totalCost: number;
-  unrealizedPL: number;
+  marketValue: number | null;
+  totalCost: number | null;
+  unrealizedPL: number | null;
   unrealizedPLPercent: number;
-  dayChange: number;
+  dayChange: number | null;
   dayChangePercent: number;
+  weightPct: number | null; // share of the portfolio (portfolioDiversity)
   sector: string;
   assetType: string;
 }
@@ -79,28 +79,15 @@ export interface UiOrder {
   side: 'buy' | 'sell';
   type: string;
   status: 'filled' | 'pending' | 'cancelled' | 'rejected' | 'expired';
-  quantity: number;
-  filledQuantity: number;
+  quantity: number | null; // null when hidden
+  filledQuantity: number | null; // null when hidden
   price: number | null;
   limitPrice: number | null;
   stopPrice: number | null;
   createdAt: string;
   filledAt: string | null;
   totalValue: number | null;
-}
-
-/**
- * Position sub-model derived from StockProfileCurrent.
- */
-export interface UiStockPosition {
-  quantity: number;
-  averageCost: number;
-  currentPrice: number;
-  marketValue: number;
-  unrealizedPL: number;
-  unrealizedPLPercent: number;
-  dayChange: number;
-  dayChangePercent: number;
+  tradePct: number | null; // row size as % of the portfolio
 }
 
 // ---------------------------------------------------------------------------
@@ -117,7 +104,7 @@ export interface UiStockPosition {
  *   openPnlPercent  → unrealizedPLPercent
  *
  * Computes:
- *   totalCost = quantity × averageCost
+ *   totalCost = quantity × averageCost (null when quantity is hidden)
  *
  * Defaults:
  *   companyName = "" (backend doesn't provide it yet)
@@ -125,7 +112,7 @@ export interface UiStockPosition {
  */
 export function toUiPosition(api: ApiPosition): UiPosition {
   const averageCost = api.averageBuyPrice ?? 0;
-  const quantity = api.quantity ?? 0;
+  const quantity = api.quantity ?? null;
 
   return {
     symbol: api.symbol,
@@ -133,12 +120,13 @@ export function toUiPosition(api: ApiPosition): UiPosition {
     quantity,
     averageCost,
     currentPrice: api.currentPrice ?? 0,
-    marketValue: api.equity ?? 0,
-    totalCost: quantity * averageCost,
-    unrealizedPL: api.openPnl ?? 0,
+    marketValue: api.equity ?? null,
+    totalCost: quantity === null ? null : quantity * averageCost,
+    unrealizedPL: api.openPnl ?? null,
     unrealizedPLPercent: api.openPnlPercent ?? 0,
-    dayChange: api.dayChange ?? 0,
+    dayChange: api.dayChange ?? null,
     dayChangePercent: api.dayChangePercent ?? 0,
+    weightPct: api.portfolioDiversity ?? null,
     sector: '',
     assetType: api.assetType ?? 'equity',
   };
@@ -178,8 +166,9 @@ export function toUiOrder(api: ApiOrder): UiOrder {
   const side: 'buy' | 'sell' = (api.action ?? '').toUpperCase() === 'SELL' ? 'sell' : 'buy';
 
   const price = api.executionPrice ?? api.limitPrice ?? null;
-  const quantity = api.totalQuantity ?? 0;
-  const totalValue = price != null && price > 0 ? quantity * price : null;
+  const quantity = api.totalQuantity ?? null;
+  const totalValue =
+    quantity !== null && price != null && price > 0 ? quantity * price : null;
 
   return {
     id: api.brokerageOrderId,
@@ -188,40 +177,13 @@ export function toUiOrder(api: ApiOrder): UiOrder {
     type: api.orderType ?? 'market',
     status,
     quantity,
-    filledQuantity: status === 'filled' ? quantity : 0,
+    filledQuantity: quantity === null ? null : status === 'filled' ? quantity : 0,
     price,
     limitPrice: api.limitPrice ?? null,
     stopPrice: api.stopPrice ?? null,
     createdAt: api.timePlaced ?? '',
     filledAt: api.timeExecuted ?? null,
     totalValue,
-  };
-}
-
-/**
- * Extract a position sub-model from the flat StockProfileCurrent shape.
- *
- * Returns null if the profile has no position (qty ≤ 0 or null).
- */
-export function toUiStockPosition(
-  api: StockProfileCurrent,
-): UiStockPosition | null {
-  const qty = api.currentPositionQty;
-  if (qty == null || qty <= 0) return null;
-
-  const latest = api.latestClosePrice ?? 0;
-  const prev = api.previousClosePrice ?? latest;
-  const dayChange = prev > 0 ? (latest - prev) * qty : 0;
-  const dayChangePct = prev > 0 ? ((latest - prev) / prev) * 100 : 0;
-
-  return {
-    quantity: qty,
-    averageCost: api.avgBuyPrice ?? 0,
-    currentPrice: latest,
-    marketValue: api.currentPositionValue ?? qty * latest,
-    unrealizedPL: api.unrealizedPnl ?? 0,
-    unrealizedPLPercent: api.unrealizedPnlPct ?? 0,
-    dayChange: Math.round(dayChange * 100) / 100,
-    dayChangePercent: Math.round(dayChangePct * 100) / 100,
+    tradePct: api.tradePct ?? null,
   };
 }

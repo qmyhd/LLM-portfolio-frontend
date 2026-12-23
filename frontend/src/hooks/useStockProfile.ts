@@ -9,15 +9,9 @@
 import useSWR from 'swr';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { StockProfileCurrent } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<StockProfileCurrent> => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Failed to fetch stock profile (${res.status})`);
-  }
-  return res.json();
-};
+const fetcher = createFetcher({ fallback: 'Failed to fetch stock profile' }) as (url: string) => Promise<StockProfileCurrent>;
 
 /**
  * Hook to fetch a stock's full profile (price metrics, position, sentiment).

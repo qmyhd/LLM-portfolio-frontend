@@ -6,10 +6,11 @@ import {
   BanknotesIcon,
   ChatBubbleLeftIcon,
 } from '@heroicons/react/24/outline';
-import { formatNumber, formatCompact, formatMoney, formatSignedPct } from '@/lib/format';
+import { formatDate, formatNumber, formatCompact, formatMoney, formatSignedPct } from '@/lib/format';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import { pnlTextColor, trendDirection } from '@/lib/colors';
 import type { StockProfileCurrent } from '@/types/api';
+import { showTradeActivity } from '@/lib/stock-view';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 
 interface StockMetricsProps {
@@ -126,25 +127,25 @@ export function StockMetrics({ ticker }: StockMetricsProps) {
       </div>
 
       {/* Position Metrics */}
-      {data.currentPositionQty != null && data.currentPositionQty > 0 && (
+      {showTradeActivity(data) && (
         // Shares / Value / Avg Cost / Unrealized P/L all live in the
         // RobinhoodPositionCard above; this section is for the bits
         // unique to the stats panel (order count breakdown + first trade).
-        data.totalOrdersCount > 0 && (
-          <div>
-            <SectionHeader title="Trade Activity" icon={BanknotesIcon} />
-            <MetricRow
-              label="Total Orders"
-              value={`${data.totalOrdersCount} (${data.buyOrdersCount}B / ${data.sellOrdersCount}S)`}
-            />
-            {!hideSizes && data.avgOrderSize != null && (
-              <MetricRow label="Avg Order" value={formatMoney(data.avgOrderSize)} />
-            )}
-            {data.firstTradeDate && (
-              <MetricRow label="First Trade" value={new Date(data.firstTradeDate).toLocaleDateString()} />
-            )}
-          </div>
-        )
+        // Keyed on `held` and the order counts, which every viewer gets,
+        // not on a share count that a non-owner never receives.
+        <div>
+          <SectionHeader title="Trade Activity" icon={BanknotesIcon} />
+          <MetricRow
+            label="Total Orders"
+            value={`${data.totalOrdersCount} (${data.buyOrdersCount}B / ${data.sellOrdersCount}S)`}
+          />
+          {!hideSizes && data.avgOrderSize != null && (
+            <MetricRow label="Avg Order" value={formatMoney(data.avgOrderSize)} />
+          )}
+          {data.firstTradeDate && (
+            <MetricRow label="First Trade" value={formatDate(data.firstTradeDate)} />
+          )}
+        </div>
       )}
 
       {/* Sentiment Metrics */}

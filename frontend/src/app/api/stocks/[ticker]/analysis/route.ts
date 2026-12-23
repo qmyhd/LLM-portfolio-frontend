@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 import { NextRequest, NextResponse } from 'next/server';
-import type { ConsensusReport, ApiError } from '@/types/api';
+import type { StockAnalysisResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole, seg } from '@/lib/api-client';
 import { refreshRequested } from '@/lib/roles';
 import { forwardBucket } from '@/lib/bucket';
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    const data: ConsensusReport = await response.json();
+    const data: StockAnalysisResponse = await response.json();
     return NextResponse.json(data);
   } catch (error) {
     if (error instanceof Response) return error;

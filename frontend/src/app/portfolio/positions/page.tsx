@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
+import useSWR from 'swr';
 import Link from 'next/link';
 import {
   ArrowUpIcon,
@@ -21,11 +22,27 @@ import { BucketSwitcher } from '@/components/portfolio/BucketSwitcher';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
 import { AssetBadge } from '@/components/ui/AssetBadge';
-import type { Position as ApiPosition } from '@/types/api';
+import type { Position as ApiPosition, PortfolioSummary } from '@/types/api';
+import { apiFetcher } from '@/lib/api-fetcher';
 import type { SyncResponse } from '@/types/ideas';
 import { toUiPosition, type UiPosition } from '@/lib/mappers';
-import { formatMoney, formatPercent, formatNumber, formatQuantity } from '@/lib/format';
+import {
+  breakdownBars,
+  isColumnHidden,
+  resolveSort,
+  signTextClass,
+  sortRows,
+  sortSelectOptions,
+  totalMarketValue,
+  uiPositionToRow,
+  type SortKey,
+} from '@/lib/holdings-view';
 import { usePrivacy } from '@/hooks/usePrivacy';
+
+interface PortfolioResponse {
+  positions?: ApiPosition[];
+  summary?: Partial<PortfolioSummary> & { assetBreakdownPct?: Record<string, number> | null };
+}
 
 type SyncStatus = 'idle' | 'syncing' | 'success' | 'partial' | 'error';
 
@@ -36,40 +53,26 @@ interface SyncFeedback {
 }
 
 export default function PositionsPage() {
-  const [positions, setPositions] = useState<UiPosition[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [fetchError, setFetchError] = useState<string | null>(null);
   const [syncFeedback, setSyncFeedback] = useState<SyncFeedback>({ status: 'idle', message: '' });
-  const [sortBy, setSortBy] = useState<'value' | 'pl' | 'dayChange'>('value');
+  const [sortBy, setSortBy] = useState<SortKey>('equity');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const bucket = useBucket();
-  const { hideSizes } = usePrivacy();
+  const { hideSizes, isOwner } = usePrivacy();
 
-  const fetchPositions = useCallback(async () => {
-    try {
-      setFetchError(null);
-      const res = await fetch(withBucket('/api/portfolio', bucket));
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody?.error || errBody?.detail || `Server error (${res.status})`);
-      }
-      const data = await res.json();
-      const apiPositions: ApiPosition[] = data.positions || [];
-      setPositions(apiPositions.map(toUiPosition));
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Failed to fetch positions';
-      setFetchError(msg);
-      if (process.env.NODE_ENV === 'development') {
-        console.error('Failed to fetch positions:', error);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [bucket]);
-
-  useEffect(() => {
-    fetchPositions();
-  }, [fetchPositions]);
+  // SWR with the shared fetcher: a revoked or signed-out viewer is sent to
+  // /pending or /login by SWRProvider's onError (guarded against loops).
+  const { data, error, isLoading, mutate } = useSWR<PortfolioResponse>(
+    withBucket('/api/portfolio', bucket),
+    apiFetcher,
+  );
+  const positions = useMemo<UiPosition[]>(
+    () => (data?.positions ?? []).map(toUiPosition),
+    [data],
+  );
+  const assetBreakdownPct = data?.summary?.assetBreakdownPct ?? null;
+  const loading = isLoading;
+  const fetchError = error ? (error instanceof Error ? error.message : 'Failed to fetch positions') : null;
+  const fetchPositions = useCallback(() => mutate(), [mutate]);
 
   const syncBrokerage = async () => {
     setSyncFeedback({ status: 'syncing', message: 'Syncing with brokerage...' });
@@ -129,27 +132,41 @@ export default function PositionsPage() {
     }
   };
 
-  const sortedPositions = [...positions].sort((a, b) => {
-    let comparison = 0;
-    switch (sortBy) {
-      case 'value':
-        comparison = a.marketValue - b.marketValue;
-        break;
-      case 'pl':
-        comparison = a.unrealizedPLPercent - b.unrealizedPLPercent;
-        break;
-      case 'dayChange':
-        comparison = a.dayChangePercent - b.dayChangePercent;
-        break;
-    }
-    return sortOrder === 'desc' ? -comparison : comparison;
-  });
+  // Rows carry the formatted text and the direction, decided from the data:
+  // a hidden dollar value never becomes $0.00, 0.0% or an "up" arrow.
+  const rows = useMemo(() => {
+    const total = totalMarketValue(positions);
+    return positions.map((p) => uiPositionToRow(p, total));
+  }, [positions]);
+  const bars = useMemo(
+    () => breakdownBars(positions, assetBreakdownPct),
+    [positions, assetBreakdownPct],
+  );
 
-  const totalValue = positions.reduce((sum, p) => sum + p.marketValue, 0);
+  // A sort on a hidden column falls back to weight, descending. The Weight
+  // header sorts by size when sizes exist and by weight itself when not.
+  const equityHidden = isColumnHidden(rows, 'equity');
+  const weightKey: SortKey = equityHidden ? 'weight' : 'equity';
+  const effectiveSort = resolveSort(rows, sortBy, sortOrder);
+  const sortedRows = sortRows(rows, sortBy, sortOrder);
 
-  const toggleSort = (column: typeof sortBy) => {
-    if (sortBy === column) {
-      setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc');
+  // Share counts hidden by the data (or by the role): use the stacked
+  // small-screen layout, which has no room for a Qty column anyway.
+  const showQty = !hideSizes && !isColumnHidden(rows, 'quantity');
+  const compact = !showQty;
+  const sm = compact ? 'hidden sm:table-cell' : '';
+
+  // Loading placeholder cells follow the same column visibility as the rows.
+  const skeletonCells = [
+    '', sm, ...(showQty ? [''] : []), sm, sm, sm, sm, sm, sm,
+  ];
+
+  const sortOptions = sortSelectOptions(weightKey, effectiveSort.key);
+
+  const toggleSort = (column: SortKey) => {
+    if (effectiveSort.key === column) {
+      setSortBy(column);
+      setSortOrder(effectiveSort.dir === 'desc' ? 'asc' : 'desc');
     } else {
       setSortBy(column);
       setSortOrder('desc');
@@ -174,14 +191,16 @@ export default function PositionsPage() {
           <p className="text-foreground-muted">Your current holdings</p>
         </div>
 
-        <button
-          onClick={syncBrokerage}
-          disabled={syncFeedback.status === 'syncing'}
-          className="btn-primary inline-flex items-center gap-2"
-        >
-          <ArrowPathIcon className={`h-4 w-4 ${syncFeedback.status === 'syncing' ? 'animate-spin' : ''}`} />
-          {syncFeedback.status === 'syncing' ? 'Syncing...' : 'Sync Brokerage'}
-        </button>
+        {isOwner && (
+          <button
+            onClick={syncBrokerage}
+            disabled={syncFeedback.status === 'syncing'}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            <ArrowPathIcon className={`h-4 w-4 ${syncFeedback.status === 'syncing' ? 'animate-spin' : ''}`} />
+            {syncFeedback.status === 'syncing' ? 'Syncing...' : 'Sync Brokerage'}
+          </button>
+        )}
       </div>
 
       {/* Sync Feedback Banner */}
@@ -237,7 +256,7 @@ export default function PositionsPage() {
             <p className="text-sm font-medium text-loss">{fetchError}</p>
           </div>
           <button
-            onClick={() => { setFetchError(null); setLoading(true); fetchPositions(); }}
+            onClick={() => { void fetchPositions(); }}
             className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary/80"
           >
             <ArrowPathIcon className="w-3 h-3" />
@@ -251,6 +270,26 @@ export default function PositionsPage() {
           per-stock cost / unrealized columns inside the table below still
           show that detail row-by-row. */}
 
+      {/* Small-screen sort: the header row is hidden when sizes are hidden */}
+      {compact && (
+        <label className="flex items-center gap-2 text-sm text-foreground-muted sm:hidden">
+          Sort by
+          <select
+            value={effectiveSort.key}
+            onChange={(e) => {
+              const key = e.target.value as SortKey;
+              setSortBy(key);
+              setSortOrder(key === 'symbol' ? 'asc' : 'desc');
+            }}
+            className="min-h-[40px] flex-1 bg-background-secondary border border-border rounded-md px-3 py-2 text-sm text-foreground"
+          >
+            {sortOptions.map((o) => (
+              <option key={o.key} value={o.key}>{o.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {/* Positions Table */}
       <div className="card overflow-hidden">
         <div className="overflow-x-auto">
@@ -258,63 +297,63 @@ export default function PositionsPage() {
             <thead>
               <tr className="border-b border-border text-left text-sm text-foreground-muted">
                 <th scope="col" className="px-4 py-3 font-medium">Symbol</th>
-                <th scope="col" className="px-4 py-3 font-medium">Company</th>
-                {!hideSizes && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
-                <th scope="col" className="px-4 py-3 font-medium text-right">Avg Cost</th>
-                <th scope="col" className="px-4 py-3 font-medium text-right">Price</th>
+                <th scope="col" className={`px-4 py-3 font-medium ${sm}`}>Company</th>
+                {showQty && <th scope="col" className="px-4 py-3 font-medium text-right">Qty</th>}
+                <th scope="col" className={`px-4 py-3 font-medium text-right ${sm}`}>Avg Cost</th>
+                <th scope="col" className={`px-4 py-3 font-medium text-right ${sm}`}>Price</th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
-                  onClick={() => toggleSort('value')}
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
+                  onClick={() => toggleSort(weightKey)}
                 >
                   <span className="inline-flex items-center gap-1">
                     Weight
-                    {sortBy === 'value' && (sortOrder === 'desc'
+                    {effectiveSort.key === weightKey && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
-                  onClick={() => toggleSort('pl')}
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
+                  onClick={() => toggleSort('openPnlPercent')}
                 >
                   <span className="inline-flex items-center gap-1">
                     P/L
-                    {sortBy === 'pl' && (sortOrder === 'desc'
+                    {effectiveSort.key === 'openPnlPercent' && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
                 <th
                   scope="col"
-                  className="cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none"
+                  className={`cursor-pointer px-4 py-3 font-medium text-right hover:text-foreground select-none ${sm}`}
                   onClick={() => toggleSort('dayChange')}
                 >
                   <span className="inline-flex items-center gap-1">
                     Day
-                    {sortBy === 'dayChange' && (sortOrder === 'desc'
+                    {effectiveSort.key === 'dayChange' && (effectiveSort.dir === 'desc'
                       ? <ChevronDownIcon className="h-3.5 w-3.5" />
                       : <ChevronUpIcon className="h-3.5 w-3.5" />)}
                   </span>
                 </th>
-                <th scope="col" className="px-4 py-3 font-medium"><span className="sr-only">Actions</span></th>
+                <th scope="col" className={`px-4 py-3 font-medium ${sm}`}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 [...Array(8)].map((_, i) => (
                   <tr key={i} className="border-b border-border/50">
-                    {[...Array(9)].map((_, j) => (
-                      <td key={j} className="px-4 py-3">
+                    {skeletonCells.map((cls, j) => (
+                      <td key={j} className={`px-4 py-3 ${cls}`}>
                         <div className="skeleton h-4 w-16 rounded" />
                       </td>
                     ))}
                   </tr>
                 ))
-              ) : sortedPositions.length === 0 ? (
+              ) : sortedRows.length === 0 ? (
                 <tr>
-                  <td colSpan={hideSizes ? 8 : 9} className="px-4 py-12 text-center">
+                  <td colSpan={showQty ? 9 : 8} className="px-4 py-12 text-center">
                     <BriefcaseIcon className="mx-auto h-10 w-10 text-foreground-muted/50 mb-2" />
                     {bucket ? (
                       <>
@@ -335,7 +374,7 @@ export default function PositionsPage() {
                   </td>
                 </tr>
               ) : (
-                sortedPositions.map((pos) => (
+                sortedRows.map((pos) => (
                   <tr key={pos.symbol} className="table-row">
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center gap-1.5">
@@ -347,51 +386,58 @@ export default function PositionsPage() {
                         </Link>
                         <AssetBadge assetType={pos.assetType} />
                       </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-foreground-muted max-w-[200px] truncate" title={pos.companyName}>
-                      {pos.companyName}
-                    </td>
-                    {!hideSizes && (
-                      <td className="px-4 py-3 text-right font-mono text-sm">
-                        {formatQuantity(pos.quantity)}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 text-right font-mono text-sm text-foreground-muted">
-                      {formatMoney(pos.averageCost)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-sm">
-                      {formatMoney(pos.currentPrice)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-mono text-sm font-medium">
-                      {formatPercent(totalValue > 0 ? (pos.marketValue / totalValue) * 100 : 0, 1)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={`inline-flex items-center gap-1 font-mono text-sm font-medium ${
-                        pos.unrealizedPL >= 0 ? 'text-profit' : 'text-loss'
-                      }`}>
-                        {pos.unrealizedPL >= 0 ? (
-                          <ArrowUpIcon className="h-3 w-3" />
-                        ) : (
-                          <ArrowDownIcon className="h-3 w-3" />
-                        )}
-                        {formatPercent(pos.unrealizedPLPercent, 2, { showSign: true })}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      {pos.dayChange === 0 && pos.dayChangePercent === 0 ? (
-                        <span className="font-mono text-sm text-foreground-muted">{'\u2014'}</span>
-                      ) : (
-                        <span className={`font-mono text-sm ${
-                          pos.dayChangePercent >= 0 ? 'text-profit' : 'text-loss'
-                        }`}>
-                          {formatPercent(pos.dayChangePercent, 2, { showSign: true })}
-                        </span>
+                      {compact && (
+                        <Link
+                          href={stockHref(pos.symbol, bucket)}
+                          aria-label={`${pos.symbol} details`}
+                          className="sm:hidden mt-1 flex min-h-[40px] flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-sm"
+                        >
+                          <span className="font-medium text-foreground">
+                            {pos.weightText} <span className="text-xs font-normal text-foreground-muted">of portfolio</span>
+                          </span>
+                          <span className={signTextClass(pos.plSign)}>
+                            {pos.plShortText} <span className="text-xs text-foreground-muted">return</span>
+                          </span>
+                          <span className={signTextClass(pos.daySign)}>
+                            {pos.dayShortText} <span className="text-xs text-foreground-muted">today</span>
+                          </span>
+                        </Link>
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className={`px-4 py-3 text-sm text-foreground-muted max-w-[200px] truncate ${sm}`} title={pos.companyName}>
+                      {pos.companyName}
+                    </td>
+                    {showQty && (
+                      <td className="px-4 py-3 text-right font-mono text-sm">
+                        {pos.quantityText ?? '\u2014'}
+                      </td>
+                    )}
+                    <td className={`px-4 py-3 text-right font-mono text-sm text-foreground-muted ${sm}`}>
+                      {pos.avgCostText}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono text-sm ${sm}`}>
+                      {pos.priceText}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-mono text-sm font-medium ${sm}`}>
+                      {pos.weightText}
+                    </td>
+                    <td className={`px-4 py-3 text-right ${sm}`}>
+                      <span className={`inline-flex items-center gap-1 font-mono text-sm font-medium ${signTextClass(pos.plSign)}`}>
+                        {pos.plSign === 'up' && <ArrowUpIcon className="h-3 w-3" />}
+                        {pos.plSign === 'down' && <ArrowDownIcon className="h-3 w-3" />}
+                        {pos.plText}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 text-right ${sm}`}>
+                      <span className={`font-mono text-sm ${pos.dayText === '\u2014' ? 'text-foreground-muted' : signTextClass(pos.daySign)}`}>
+                        {pos.dayText}
+                      </span>
+                    </td>
+                    <td className={`px-4 py-3 ${sm}`}>
                       <Link
                         href={stockHref(pos.symbol, bucket)}
-                        className="rounded p-1.5 text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground"
+                        aria-label={`${pos.symbol} chart`}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded text-foreground-muted transition-colors hover:bg-background-tertiary hover:text-foreground"
                       >
                         <ChartBarIcon className="h-4 w-4" />
                       </Link>
@@ -404,36 +450,27 @@ export default function PositionsPage() {
         </div>
       </div>
 
-      {/* Sector Breakdown */}
-      {!loading && positions.length > 0 && (
+      {/* Sector Breakdown (asset-type shares when dollar values are hidden) */}
+      {!loading && bars && (
         <div className="card p-4">
-          <h3 className="mb-4 font-medium text-foreground">Sector Breakdown</h3>
+          <h3 className="mb-4 font-medium text-foreground">
+            {bars.source === 'assetType' ? 'Asset mix' : 'Sector Breakdown'}
+          </h3>
           <div className="space-y-3">
-            {Object.entries(
-              positions.reduce((acc, pos) => {
-                const sector = pos.sector || 'Other';
-                acc[sector] = (acc[sector] || 0) + pos.marketValue;
-                return acc;
-              }, {} as Record<string, number>)
-            )
-              .sort(([, a], [, b]) => b - a)
-              .map(([sector, value]) => {
-                const percent = totalValue > 0 ? (value / totalValue) * 100 : 0;
-                return (
-                  <div key={sector}>
-                    <div className="mb-1 flex justify-between text-sm">
-                      <span className="text-foreground-muted">{sector}</span>
-                      <span className="text-foreground">{formatNumber(percent, 1)}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-background-tertiary">
-                      <div
-                        className="h-full rounded-full bg-primary"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+            {bars.bars.map((b) => (
+              <div key={b.label}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span className="text-foreground-muted">{b.label}</span>
+                  <span className="text-foreground">{b.percentText}</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-background-tertiary">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${Math.min(100, Math.max(0, b.percent))}%` }}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

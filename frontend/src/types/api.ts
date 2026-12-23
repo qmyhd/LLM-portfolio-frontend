@@ -11,33 +11,40 @@ import type { BucketName } from '@/lib/bucket';
 // Portfolio & Positions
 // =============================================================================
 
+// Private fields (dollar sizes, share counts, account identity) arrive as null
+// for non-owners. null means hidden; 0 is a real zero.
 export interface PortfolioSummary {
-  totalValue: number;
-  totalEquity: number; // Equity-only (positions market value, no cash)
-  totalCost: number;
-  unrealizedPL: number;
+  totalValue: number | null;
+  totalEquity: number | null; // Equity-only (positions market value, no cash)
+  totalCost: number | null;
+  unrealizedPL: number | null;
   unrealizedPLPercent: number;
-  dayChange: number;
+  dayChange: number | null;
   dayChangePercent: number;
-  cashBalance: number;
+  cashBalance: number | null;
   positionsCount: number;
   lastSync: string; // ISO timestamp (SnapTrade last sync)
   source: string; // Data source: 'snaptrade' | 'cache'
-  buyingPower?: number; // From account_balances.buying_power
-  assetBreakdown?: Record<string, number>; // {assetType: totalEquity}
-  cryptoValue?: number; // Total crypto equity
-  cryptoPnl?: number; // Total crypto unrealized P/L
+  buyingPower?: number | null; // From account_balances.buying_power
+  assetBreakdown?: Record<string, number> | null; // {assetType: totalEquity}
+  cryptoValue?: number | null; // Total crypto equity
+  cryptoPnl?: number | null; // Total crypto unrealized P/L
+  // Sent to every role
+  assetBreakdownPct?: Record<string, number> | null; // {assetType: share of 100}
+  cryptoWeightPct?: number | null;
+  cryptoPnlPct?: number | null;
+  cashWeightPct?: number | null;
   connectionStatus?: 'connected' | 'disconnected' | 'error' | 'deleted';
 }
 
 export interface Position {
   symbol: string;
-  accountId: string;
-  quantity: number;
+  accountId: string | null;
+  quantity: number | null;
   averageBuyPrice: number;
   currentPrice: number;
-  equity: number;
-  openPnl: number;
+  equity: number | null;
+  openPnl: number | null;
   openPnlPercent: number;
   dayChange: number | null;
   dayChangePercent: number | null;
@@ -64,17 +71,17 @@ export interface ReconPositionMeta {
 
 export interface ReconMeta {
   positions: ReconPositionMeta[];
-  cashRaw: number;
-  cashForTotal: number;
-  totalEquityComputed: number;
-  totalCostComputed: number;
+  cashRaw: number | null;
+  cashForTotal: number | null;
+  totalEquityComputed: number | null;
+  totalCostComputed: number | null;
   priceSourceBreakdown: Record<string, number>;
 }
 
 export interface PortfolioResponse {
   summary: PortfolioSummary;
   positions: Position[];
-  recon?: ReconMeta; // Only populated when ?recon=1
+  recon?: ReconMeta; // Only populated when ?recon=1; absent for non-owners
 }
 
 // =============================================================================
@@ -87,13 +94,14 @@ export interface Order {
   action: 'BUY' | 'SELL';
   orderType: 'market' | 'limit' | 'stop_limit';
   status: 'executed' | 'pending' | 'cancelled' | 'rejected';
-  totalQuantity: number;
+  totalQuantity: number | null;
   executionPrice: number | null;
   limitPrice: number | null;
   stopPrice: number | null;
   timeExecuted: string | null; // ISO timestamp
   timePlaced: string | null; // ISO timestamp
   notifiedAt: string | null; // ISO timestamp for Discord notification
+  tradePct: number | null; // row size as % of the portfolio (2 decimals)
 }
 
 export interface OrdersResponse {
@@ -125,6 +133,8 @@ export interface StockProfileCurrent {
   avgVolume30d: number | null;
 
   // Position metrics (from positions/orders)
+  held: boolean; // explicit: currentPositionQty is null for non-owners
+  positionWeightPct: number | null;
   currentPositionQty: number | null;
   currentPositionValue: number | null;
   avgBuyPrice: number | null;
@@ -188,7 +198,7 @@ export interface ChartOrder {
   date: string;
   action: 'BUY' | 'SELL';
   price: number;
-  quantity: number;
+  quantity: number | null;
 }
 
 // =============================================================================
@@ -219,7 +229,7 @@ export interface PriceLevel {
 }
 
 export interface StockIdea {
-  id: number;
+  id: string; // the backend sends the uuid as a string
   messageId: string;
   primarySymbol: string;
   symbols: string[];
@@ -408,16 +418,17 @@ export interface Activity {
   activityType: string | null; // BUY, SELL, DIVIDEND, FEE
   tradeDate: string | null;
   settlementDate: string | null;
-  amount: number;
+  amount: number | null;
   price: number | null;
   units: number | null;
   symbol: string | null;
   description: string | null;
   currency: string;
-  fee: number;
+  fee: number | null;
   fxRate: number | null;
   institution: string | null;
   optionType: string | null;
+  tradePct: number | null; // null for dividends
 }
 
 export interface ActivitiesResponse {
@@ -437,9 +448,10 @@ export interface StockActivity {
   tradeDate: string | null;
   price: number | null;
   units: number | null;
-  amount: number;
-  fee: number;
+  amount: number | null;
+  fee: number | null;
   description: string | null;
+  tradePct: number | null; // null for dividends
 }
 
 export interface StockActivitiesResponse {
@@ -460,9 +472,10 @@ export interface EnrichedTrade {
   tradeDate: string | null;
   price: number | null;
   units: number | null;
-  amount: number;
-  fee: number;
+  amount: number | null;
+  fee: number | null;
   description: string | null;
+  tradePct: number | null; // null for dividends
   // Enrichment from positions
   currentPrice: number | null;
   avgCost: number | null;
@@ -519,6 +532,12 @@ export interface AgentSignal {
   metrics: Record<string, unknown>;
 }
 
+/** Body served to a non-owner when no analysis is saved. No other keys. */
+export interface AnalysisUnavailable {
+  available: false;
+  ticker?: string;
+}
+
 export interface ConsensusReport {
   ticker: string;
   overall_signal: AnalysisSignal;
@@ -526,14 +545,14 @@ export interface ConsensusReport {
   bull_bear_score: number; // -1 to 1
   agent_signals: AgentSignal[];
   summary: string;
-  data_sources: string[];
+  data_sources: string[] | null;
   computed_at: string; // ISO datetime
   model_used: string;
 }
 
 export interface PortfolioRiskReport {
-  var_95_1d: number;
-  var_95_5d: number;
+  var_95_1d: number | null;
+  var_95_5d: number | null;
   var_95_1d_pct: number;
   var_95_5d_pct: number;
   concentration_hhi: number;
@@ -544,6 +563,12 @@ export interface PortfolioRiskReport {
   computed_at: string; // ISO datetime
   data_sources: string[];
 }
+
+/** What /stocks/{t}/analysis* returns. Check `available` before reading a report. */
+export type StockAnalysisResponse = (ConsensusReport & { available: true }) | AnalysisUnavailable;
+
+/** What /portfolio/risk returns. Check `available` before reading a report. */
+export type PortfolioRiskResponse = (PortfolioRiskReport & { available: true }) | AnalysisUnavailable;
 
 export interface ReturnSeriesPoint {
   date: string;      // ISO date
@@ -582,7 +607,7 @@ export interface TrackRecord {
   avgHoldDays: number;
   best: number;
   worst: number;
-  currentQty: number;
+  currentQty: number | null;
   currentWeightPct: number;
   firstTradeDate: string | null;
   lastTradeDate: string | null;
@@ -666,4 +691,150 @@ export interface AppUserRow {
 export interface UsersResponse {
   users: AppUserRow[];
   pendingCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Trade story (mirrors app/routes/trade_story.py and trade_review.py)
+// Fields the backend removes for non-owners are `number | null`.
+// ---------------------------------------------------------------------------
+export interface StoryBar {
+  d: string;
+  c: number;
+  h: number;
+  l: number;
+}
+
+export interface StoryCheckpoint {
+  label: string;
+  ret: number | null;
+  why: string | null;
+  close: number | null;
+  date: string | null;
+}
+
+export type ClaimKind = 'direction' | 'target' | 'zone' | 'support' | 'resistance' | 'stop';
+
+export interface StoryClaim {
+  id: number;
+  kind: ClaimKind | string;
+  dir: number | null;
+  low: number | null;
+  high: number | null;
+  value: number | null;
+  label: string;
+  source: string;
+  verdict: string;
+  line: string;
+  checkpoints: StoryCheckpoint[];
+  hitDate: string | null;
+  touchDate: string | null;
+  breakDate: string | null;
+}
+
+export interface StoryNote {
+  id: string;
+  postedAt: string;
+  channel: string;
+  text: string;
+  self: boolean;
+  refDate: string | null;
+  refClose: number | null;
+  /**
+   * Claim levels arrive split-adjusted (the bars' basis); level / splitFactor is the
+   * price as written in the note. 1 when no split came after the note.
+   */
+  splitFactor: number;
+  claims: StoryClaim[];
+}
+
+export interface StoryLot {
+  buyOrderId: string;
+  buyDate: string;
+  buyPrice: number;
+  /** null for non-owners */
+  quantity: number | null;
+}
+
+export interface StoryTrade {
+  id: string;
+  executedAt: string;
+  action: string;
+  price: number;
+  /** null for non-owners */
+  usd: number | null;
+  /** null for non-owners */
+  quantity: number | null;
+  lots: StoryLot[];
+  lotUnknown: boolean;
+  lotReturn: number | null;
+  checkpoints: StoryCheckpoint[];
+  today: StoryCheckpoint | null;
+  rangePosition: number | null;
+  defaultNoteId: string | null;
+}
+
+export interface TradeStory {
+  symbol: string;
+  asOf: string | null;
+  bars: StoryBar[];
+  /** pairs of [fromDate, toDate] spanning a price gap */
+  gaps: [string, string][];
+  trades: StoryTrade[];
+  notes: StoryNote[];
+  unpricedCount: number;
+  /** null for non-owners */
+  minUsd: number | null;
+}
+
+/** Fixed review tags, in display order (backend REVIEW_TAGS). */
+export const REVIEW_TAGS = [
+  'Good entry',
+  'Chased it',
+  'Sold too early',
+  'Held too long',
+  'Thesis right, timing wrong',
+  'Lucky',
+  'Followed my plan',
+  'Broke my plan',
+] as const;
+export type ReviewTag = (typeof REVIEW_TAGS)[number];
+
+/** Backend limits (trade_review.py NOTES_MAX, MAX_CLAIMS). */
+export const NOTES_MAX = 4000;
+export const MAX_CLAIMS = 20;
+
+export interface TradeReview {
+  orderId: string;
+  tags: string[];
+  notes: string | null;
+  updatedAt: string;
+}
+
+export interface TradeReviewIn {
+  tags: ReviewTag[];
+  notes?: string | null;
+}
+
+export interface ClaimIn {
+  kind: ClaimKind;
+  dir?: -1 | 1 | null;
+  low?: number | null;
+  high?: number | null;
+  value?: number | null;
+  /** required, 1 to 200 characters */
+  label: string;
+}
+
+export interface ClaimsIn {
+  claims: ClaimIn[];
+}
+
+export interface ClaimsSaved {
+  messageId: string;
+  symbol: string;
+  claims: number;
+}
+
+export interface MinUsd {
+  value: number;
 }

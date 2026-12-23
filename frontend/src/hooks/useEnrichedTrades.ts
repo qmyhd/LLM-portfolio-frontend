@@ -1,12 +1,9 @@
 import useSWR from 'swr';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import type { EnrichedTradesResponse } from '@/types/api';
+import { createFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string): Promise<EnrichedTradesResponse> => {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to fetch trades (${res.status})`);
-  return res.json();
-};
+const fetcher = createFetcher({ fallback: 'Failed to fetch trades' }) as (url: string) => Promise<EnrichedTradesResponse>;
 
 /** Fetch enriched trades for a specific stock. */
 export function useStockTrades(ticker: string, limit = 20) {

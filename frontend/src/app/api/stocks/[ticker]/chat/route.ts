@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { ChatResponse, ApiError } from '@/types/api';
 import { backendFetch, requireRole, seg } from '@/lib/api-client';
 import { forwardBucket } from '@/lib/bucket';
+import { hasRole } from '@/lib/roles';
+import { chatBackendBody } from '@/lib/guest-view';
 
 interface RouteParams {
   params: Promise<{ ticker: string }>;
@@ -10,10 +12,14 @@ interface RouteParams {
 
 export async function POST(request: NextRequest, { params }: RouteParams) {
   try {
-    await requireRole('guest');
+    const session = await requireRole('guest');
     const { ticker } = await params;
 
-    const body = await request.json();
+    const incoming = await request.json().catch(() => null);
+    const body = chatBackendBody(incoming, hasRole(session.user.role, 'owner'));
+    if (!body) {
+      return NextResponse.json({ error: 'message must be a string' } as ApiError, { status: 400 });
+    }
 
     // Bucket scopes only the position context fed to the LLM. Forward via
     // query string since the backend reads it from there (POST + query is

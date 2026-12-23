@@ -7,6 +7,7 @@
  */
 
 import type { NextRequest } from 'next/server';
+import { normalizeTicker } from '@/lib/ticker';
 
 export type BucketName =
   | 'long_term'
@@ -72,6 +73,6 @@ export function forwardBucket(request: NextRequest, params: URLSearchParams): vo
  * have no bucket context still produce clean URLs.
  */
 export function stockHref(symbol: string, bucket: BucketName | null): string {
-  const base = `/stock/${encodeURIComponent(symbol)}`;
+  const base = `/stock/${encodeURIComponent(normalizeTicker(symbol))}`;
   return bucket ? `${base}?bucket=${encodeURIComponent(bucket)}` : base;
 }

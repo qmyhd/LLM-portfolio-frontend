@@ -9,15 +9,9 @@
 import { useCallback, useState } from 'react';
 import useSWR from 'swr';
 import type { Quote, QuoteFilters, ResolvedVideo } from '@/types/research';
+import { apiFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async <T>(url: string): Promise<T> => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error || `Request failed (${res.status})`);
-  }
-  return res.json();
-};
+const fetcher = apiFetcher;
 
 const swrConfig = { revalidateOnFocus: false, dedupingInterval: 30000 } as const;
 

@@ -11,18 +11,9 @@ import type {
   FilingsResponse,
   NewsResponse,
 } from '@/types/api';
+import { apiFetcher } from '@/lib/api-fetcher';
 
-const fetcher = async (url: string) => {
-  const res = await fetch(url);
-  if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    const detail = errorBody?.error || errorBody?.detail || '';
-    throw new Error(
-      detail ? detail : `Request failed (${res.status})`
-    );
-  }
-  return res.json();
-};
+const fetcher = apiFetcher;
 
 export function useTranscript(ticker: string | null, year?: number, quarter?: number) {
   const qs = new URLSearchParams();

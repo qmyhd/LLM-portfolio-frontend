@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     }
     
     const response = await backendFetch(
-      `/search?q=${encodeURIComponent(query)}&limit=${limit}`,
+      `/search?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(limit)}`,
       {
         next: { revalidate: 60 }, // public-market-data
       }

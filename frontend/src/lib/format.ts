@@ -11,6 +11,14 @@ function safe(n: number | null | undefined, fallback = 0): number {
   return n;
 }
 
+/** Round to `decimals`; a result that rounds to zero is plain 0 (never "-0.00"). */
+function roundedOrZero(v: number, decimals: number): number {
+  const r = Number(v.toFixed(decimals));
+  return r === 0 ? 0 : r;
+}
+
+const US = 'en-US';
+
 /**
  * Format a number as USD currency string.
  * `formatMoney(1234.5)` → `"$1,234.50"`
@@ -22,10 +30,12 @@ export function formatMoney(
 ): string {
   const placeholder = opts?.placeholder ?? '—';
   if (n == null || Number.isNaN(n)) return placeholder;
-  return `$${safe(n).toLocaleString(undefined, {
+  const v = roundedOrZero(safe(n), 2);
+  const body = Math.abs(v).toLocaleString(US, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  });
+  return `${v < 0 ? '-' : ''}$${body}`;
 }
 
 /**
@@ -40,7 +50,7 @@ export function formatNumber(
 ): string {
   const placeholder = opts?.placeholder ?? '—';
   if (n == null || Number.isNaN(n)) return placeholder;
-  return safe(n).toFixed(decimals);
+  return roundedOrZero(safe(n), decimals).toFixed(decimals);
 }
 
 /**
@@ -56,7 +66,7 @@ export function formatPercent(
 ): string {
   const placeholder = opts?.placeholder ?? '—';
   if (n == null || Number.isNaN(n)) return placeholder;
-  const v = safe(n);
+  const v = roundedOrZero(safe(n), decimals);
   const sign = opts?.showSign && v > 0 ? '+' : '';
   return `${sign}${v.toFixed(decimals)}%`;
 }
@@ -72,9 +82,9 @@ export function formatSignedMoney(
 ): string {
   const placeholder = opts?.placeholder ?? '—';
   if (n == null || Number.isNaN(n)) return placeholder;
-  const v = safe(n);
+  const v = roundedOrZero(safe(n), 2);
   const sign = v >= 0 ? '+' : '-';
-  return `${sign}$${Math.abs(v).toLocaleString(undefined, {
+  return `${sign}$${Math.abs(v).toLocaleString(US, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -95,7 +105,7 @@ export function formatCompact(
   if (v >= 1_000_000_000) return `${(safe(n) / 1_000_000_000).toFixed(decimals)}B`;
   if (v >= 1_000_000) return `${(safe(n) / 1_000_000).toFixed(decimals)}M`;
   if (v >= 1_000) return `${(safe(n) / 1_000).toFixed(decimals)}K`;
-  return safe(n).toFixed(decimals);
+  return roundedOrZero(safe(n), decimals).toFixed(decimals);
 }
 
 /**
@@ -133,6 +143,9 @@ export function formatDate(
     style === 'short'
       ? { month: 'short', day: 'numeric' }
       : { month: 'short', day: 'numeric', year: 'numeric' };
+  // A bare YYYY-MM-DD is a calendar day, parsed as UTC midnight. Printing it in the
+  // viewer's zone would show the day before for everyone west of Greenwich.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) options.timeZone = 'UTC';
   return d.toLocaleDateString('en-US', options);
 }
 
@@ -218,7 +231,34 @@ export function formatQuantity(
   const placeholder = opts?.placeholder ?? '—';
   if (n == null || Number.isNaN(n)) return placeholder;
   const v = safe(n);
-  if (Number.isInteger(v)) return v.toLocaleString();
+  if (Number.isInteger(v)) return v === 0 ? '0' : v.toLocaleString(US);
   // Round to 4 decimals to strip IEEE 754 noise, then remove trailing zeros
-  return parseFloat(v.toFixed(4)).toString();
+  const r = parseFloat(v.toFixed(4));
+  if (r !== 0) return r.toLocaleString(US, { maximumFractionDigits: 4 });
+  // A real quantity that rounds to 0.0000 (sub-cent crypto) keeps its significant digits.
+  const decimals = Math.min(12, -Math.floor(Math.log10(Math.abs(v))) + 3);
+  const text = parseFloat(v.toFixed(decimals)).toLocaleString(US, { maximumFractionDigits: decimals });
+  return text === '0' || text === '-0' ? 'under 0.0001' : text;
+}
+
+/**
+ * Format a per-share price. Like `formatMoney`, but a nonzero price under one
+ * cent keeps significant digits instead of printing "$0.00".
+ * `formatPrice(0.00000891)` → `"$0.00000891"`
+ */
+export function formatPrice(
+  n: number | null | undefined,
+  opts?: { placeholder?: string },
+): string {
+  const placeholder = opts?.placeholder ?? '—';
+  if (n == null || Number.isNaN(n)) return placeholder;
+  const v = safe(n);
+  const abs = Math.abs(v);
+  if (abs === 0 || abs >= 0.01) return formatMoney(v, opts);
+  const decimals = Math.min(12, -Math.floor(Math.log10(abs)) + 2); // three significant digits
+  const body = parseFloat(abs.toFixed(decimals)).toLocaleString(US, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: decimals,
+  });
+  return `${v < 0 ? '-' : ''}$${body}`;
 }

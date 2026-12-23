@@ -32,6 +32,7 @@ import {
 import { formatNumber } from '@/lib/format';
 import { useBucket } from '@/contexts/BucketContext';
 import { stockHref } from '@/lib/bucket';
+import { usePrivacy } from '@/hooks/usePrivacy';
 
 // Research-first nav. The home page (`/`) hosts the ideas feed and
 // quick-jump tiles. Portfolio is a separate tab so trading data stays
@@ -42,7 +43,7 @@ const researchNav = [
   { name: 'Ideas', href: '/ideas', icon: LightBulbIcon, activeIcon: LightBulbIconSolid },
   { name: 'Timeline', href: '/timeline', icon: ClockIcon, activeIcon: ClockIconSolid },
   { name: 'Profiles', href: '/profiles', icon: ClipboardDocumentListIcon, activeIcon: ClipboardDocumentListIconSolid },
-  { name: 'Credibility', href: '/credibility', icon: ShieldCheckIcon, activeIcon: ShieldCheckIconSolid },
+  { name: 'Credibility', href: '/credibility', icon: ShieldCheckIcon, activeIcon: ShieldCheckIconSolid, ownerOnly: true },
   { name: 'Videos', href: '/research', icon: VideoCameraIcon, activeIcon: VideoCameraIconSolid },
 ];
 
@@ -68,6 +69,8 @@ export function Sidebar() {
   // active filter when jumping to a stock from the sidebar. Returns null
   // on the Research side, in which case stockHref renders a plain URL.
   const bucket = useBucket();
+  const { isOwner } = usePrivacy();
+  const visibleResearchNav = researchNav.filter((i) => !i.ownerOnly || isOwner);
 
   // Load collapse state from localStorage
   useEffect(() => {
@@ -156,7 +159,7 @@ export function Sidebar() {
         <nav className="flex-1 px-3 py-4 space-y-4 overflow-y-auto">
           <NavGroup
             title="Research"
-            items={researchNav}
+            items={visibleResearchNav}
             pathname={pathname}
             isCollapsed={isCollapsed}
           />
@@ -242,6 +245,8 @@ interface NavItem {
   icon: typeof HomeIcon;
   activeIcon: typeof HomeIconSolid;
   exact?: boolean;
+  /** Hidden from non-owners (the page is also denied in middleware). */
+  ownerOnly?: boolean;
 }
 
 interface NavGroupProps {
@@ -292,6 +297,7 @@ function NavGroup({ title, items, pathname, isCollapsed }: NavGroupProps) {
 // Mobile sidebar (drawer)
 export function MobileSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const pathname = usePathname();
+  const { isOwner } = usePrivacy();
 
   if (!isOpen) return null;
 
@@ -323,7 +329,7 @@ export function MobileSidebar({ isOpen, onClose }: { isOpen: boolean; onClose: (
         
         <nav className="px-3 py-4 space-y-4">
           {[
-            { title: 'Research', items: researchNav },
+            { title: 'Research', items: researchNav.filter((i) => !i.ownerOnly || isOwner) },
             { title: 'Portfolio', items: portfolioNav },
           ].map((group) => (
             <div key={group.title} className="space-y-1">

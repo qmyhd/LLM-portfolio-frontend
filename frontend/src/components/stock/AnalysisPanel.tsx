@@ -11,7 +11,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { formatNumber } from '@/lib/format';
 import { useBucket, withBucket } from '@/contexts/BucketContext';
 import { CredibilityDelta } from '@/components/stock/CredibilityDelta';
-import type { ConsensusReport, AgentSignal } from '@/types/api';
+import { usePrivacy } from '@/hooks/usePrivacy';
+import { analysisState, dataSources } from '@/lib/stock-view';
+import type { ConsensusReport, AgentSignal, StockAnalysisResponse } from '@/types/api';
 import type { CredibilityBreakdown } from '@/types/credibility';
 
 interface AnalysisPanelProps {
@@ -80,6 +82,8 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bucket = useBucket();
+  // The server refuses a refresh from anyone else, so only the owner gets the control.
+  const { isOwner } = usePrivacy();
 
   const fetchAnalysis = async (refresh = false) => {
     try {
@@ -98,8 +102,9 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || `Error ${res.status}`);
       }
-      const data: ConsensusReport = await res.json();
-      setReport(data);
+      const data: StockAnalysisResponse | null = await res.json().catch(() => null);
+      // A non-owner gets { available: false } when nothing is saved.
+      setReport(analysisState(data) === 'ready' ? (data as ConsensusReport) : null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load analysis');
     } finally {
@@ -130,22 +135,29 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
   }
 
   if (error || !report) {
+    const notAnalysed = !error;
     return (
       <div className="p-4">
         <EmptyState
           icon={ChartBarSquareIcon}
-          title="Analysis unavailable"
-          description={error || 'No analysis data yet. Click refresh to generate.'}
+          title={notAnalysed ? 'Not analysed yet.' : 'Analysis unavailable'}
+          description={
+            notAnalysed
+              ? isOwner ? undefined : 'The owner can run an analysis.'
+              : error || undefined
+          }
         />
-        <div className="flex justify-center mt-3">
-          <button
-            onClick={() => fetchAnalysis(true)}
-            className="btn-ghost text-sm flex items-center gap-1.5"
-          >
-            <ArrowPathIcon className="h-4 w-4" />
-            Generate Analysis
-          </button>
-        </div>
+        {isOwner && (
+          <div className="flex justify-center mt-3">
+            <button
+              onClick={() => fetchAnalysis(true)}
+              className="btn-ghost text-sm flex items-center gap-1.5"
+            >
+              <ArrowPathIcon className="h-4 w-4" />
+              Generate Analysis
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -165,14 +177,16 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
             <SignalIcon className="h-5 w-5 text-primary" />
             <h3 className="text-sm font-semibold text-foreground">AI Consensus</h3>
           </div>
-          <button
-            onClick={() => fetchAnalysis(true)}
-            disabled={refreshing}
-            className="p-1.5 rounded-md hover:bg-background-tertiary text-foreground-muted hover:text-foreground transition-colors"
-            title="Refresh analysis"
-          >
-            <ArrowPathIcon className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-          </button>
+          {isOwner && (
+            <button
+              onClick={() => fetchAnalysis(true)}
+              disabled={refreshing}
+              className="p-1.5 rounded-md hover:bg-background-tertiary text-foreground-muted hover:text-foreground transition-colors"
+              title="Refresh analysis"
+            >
+              <ArrowPathIcon className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -228,7 +242,7 @@ export function AnalysisPanel({ ticker }: AnalysisPanelProps) {
       {/* Metadata */}
       <div className="text-[10px] text-foreground-subtle space-y-0.5 pt-2 border-t border-border">
         <div>Model: {report.model_used}</div>
-        <div>Sources: {report.data_sources.join(', ')}</div>
+        <div>Sources: {dataSources(report).join(', ')}</div>
         <div>Computed: {new Date(report.computed_at).toLocaleString()}</div>
       </div>
     </div>

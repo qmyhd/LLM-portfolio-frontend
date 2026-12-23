@@ -10,6 +10,7 @@ import {
   FireIcon,
 } from '@heroicons/react/24/outline';
 import { formatPercent } from '@/lib/format';
+import { stockHref } from '@/lib/bucket';
 import { pnlTextColor } from '@/lib/colors';
 import { usePrivacy } from '@/hooks/usePrivacy';
 import type { ReturnSeriesResponse } from '@/types/api';
@@ -80,7 +81,7 @@ export function HomeSummary() {
 
       {/* Top mover today — percentage move, shown to everyone */}
       <Link
-        href={topMover ? `/stock/${topMover.symbol}` : '/portfolio'}
+        href={topMover ? stockHref(topMover.symbol, null) : '/portfolio'}
         className="card p-3 hover:border-primary/30 transition-colors"
       >
         <div className="flex items-center gap-1.5 text-foreground-muted mb-1">
